@@ -133,7 +133,7 @@
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_settings_input"
                     android:hint="@string/settings_auto_password_hint"
-                    android:inputType="textPassword"
+                    android:inputType="textVisiblePassword"
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:fontFamily="sans-serif"
