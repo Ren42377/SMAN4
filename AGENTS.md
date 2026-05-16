@@ -22,6 +22,8 @@ adb install /storage/emulated/0/AndroidIDEProjects/SMAN4/app/build/outputs/apk/d
 ## Aturan Testing ADB
 
 - Saat mengetes aplikasi lewat ADB, beri update singkat sebelum klik, input, dump UI, atau aksi yang terlihat di HP user
+- Saat mengetes aplikasi, kirim notifikasi Termux API untuk memberi tahu user aksi yang sedang dilakukan, terutama sebelum membuka app, klik, input, dump UI, install, build, atau menunggu loading
+- Gunakan `termux-notification` untuk notifikasi testing jika tersedia; isi title singkat dan content yang menjelaskan aksi saat itu
 - Jangan melakukan `uiautomator dump` berulang di halaman yang sama; dump hanya saat pindah halaman, setelah klik penting, atau saat butuh bukti kondisi UI
 - Jika masih berada di halaman yang sama, gunakan cek ringan seperti activity/log singkat dan jelaskan bahwa layar tidak sedang dibekukan
 - Sebelum menjalankan test di satu halaman, buat alur klik/input yang ingin dilakukan, lalu eksekusi alur itu sepadat mungkin dalam satu rangkaian command jika aman

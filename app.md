@@ -527,3 +527,9 @@ GRANT EXECUTE ON FUNCTION get_gemini_config(TEXT, TEXT) TO anon;
 - Tombol **Simpan** pada halaman pengaturan dihapus
 - Pengaturan Gemini Key Lokal, Auto Username/NIS, Auto Password, dan Prompt AI kini otomatis tersimpan saat user keluar dari halaman pengaturan
 - Dampaknya user tidak perlu menekan tombol Simpan; kembali dari menu pengaturan langsung menyimpan perubahan
+
+## Pembaruan Notifikasi Testing Termux
+
+- Paket `termux-api` dipasang agar agent bisa mengirim notifikasi lewat `termux-notification`
+- Notifikasi Termux API berhasil dites dengan title `Codex Test`
+- `AGENTS.md` ditambah aturan agar saat testing aplikasi, agent mengirim notifikasi untuk memberi tahu aksi yang sedang dilakukan
