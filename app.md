@@ -533,6 +533,7 @@ GRANT EXECUTE ON FUNCTION get_gemini_config(TEXT, TEXT) TO anon;
 - Paket `termux-api` dipasang agar agent bisa mengirim notifikasi lewat `termux-notification`
 - Notifikasi Termux API berhasil dites dengan title `Codex Test`
 - `AGENTS.md` ditambah aturan agar saat testing aplikasi, agent mengirim notifikasi untuk memberi tahu aksi yang sedang dilakukan
+- Setelah pengecekan selesai, agent harus mengeluarkan aplikasi dari layar atau menghentikannya lewat ADB jika aman, lalu mengirim notifikasi selesai
 
 ## Pembaruan Tampilan Auto Password
 

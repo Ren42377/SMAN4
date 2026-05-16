@@ -30,6 +30,7 @@ adb install /storage/emulated/0/AndroidIDEProjects/SMAN4/app/build/outputs/apk/d
 - Setelah alur dieksekusi, cek hasil akhirnya saja dengan dump UI, current activity, log singkat, atau data aplikasi yang relevan
 - Hindari command yang menunggu terlalu lama; jika perlu menunggu loading, sebutkan durasi tunggu dan batasi waktunya
 - Setelah mengubah setting perangkat sementara untuk testing, seperti skala animasi, kembalikan ke nilai awal sebelum selesai
+- Setelah pengecekan aplikasi selesai, keluarkan aplikasi dari layar atau hentikan app lewat ADB jika aman, lalu kirim notifikasi Termux API bahwa pengecekan sudah selesai
 
 ## Aturan Catatan
 
