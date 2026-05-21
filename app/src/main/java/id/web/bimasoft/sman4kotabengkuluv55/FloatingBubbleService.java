@@ -345,18 +345,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         });
 
         btnToolAuto.setOnClickListener(v -> {
-            isAutoVisible = true;
-            isScaleVisible = false;
-            isGeminiChatVisible = false;
-            setMenuFocusable(false);
-            
-            View btnAutoStart = menuContainerView.findViewById(R.id.btnAutoStart);
-            if (btnAutoStart != null) btnAutoStart.setVisibility(View.VISIBLE);
-            if (autoProgressBar != null) autoProgressBar.setVisibility(View.GONE);
-            if (autoActionContainer != null) autoActionContainer.setVisibility(View.GONE);
-            autoJsonResult = null;
-            
-            fadeContent(morphMenuContent, autoContent);
+            stopAutoMode();
         });
 
         btnToolAI.setOnClickListener(v -> {

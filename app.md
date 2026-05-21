@@ -204,6 +204,7 @@ Artinya app tidak lagi secara eksplisit memanggil `selesaiTest()` saat user kelu
 - Trigger otomatis dijalankan satu kali pada sesi masuk WebView agar tidak berulang di setiap perpindahan halaman
 - Tombol `auto` tidak dihapus dan tetap tersedia untuk dialihfungsikan pada perubahan berikutnya
 - Auto-login otomatis sekarang hanya mengisi field username dan password tanpa menekan tombol login
+- Tombol `auto` di floating bubble sekarang tidak membuka menu auto dan tidak menjalankan auto-login manual, karena auto-login hanya berjalan otomatis dari pengaturan username dan password
 
 ## Fitur Broadcast Supabase
 
