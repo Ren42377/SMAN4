@@ -1,0 +1,1902 @@
+package id.web.bimasoft.sman4kotabengkuluv55;
+
+import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.PixelFormat;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
+import android.text.InputType;
+import android.util.DisplayMetrics;
+import android.view.KeyEvent;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.LayoutInflater;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.view.animation.OvershootInterpolator;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class FloatingBubbleService extends Service {
+
+    static final String ACTION_RESET_BUBBLE = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_RESET_BUBBLE";
+
+    private static final String ACTION_GET_WEBVIEW_TEXT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_GET_WEBVIEW_TEXT";
+    private static final String ACTION_WEBVIEW_TEXT_RESULT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_WEBVIEW_TEXT_RESULT";
+    private static final String ACTION_GET_WEBVIEW_IMAGE = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_GET_WEBVIEW_IMAGE";
+    private static final String ACTION_WEBVIEW_IMAGE_RESULT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_WEBVIEW_IMAGE_RESULT";
+    private static final String ACTION_RUN_AUTO_LOGIN = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_RUN_AUTO_LOGIN";
+    private static final String ACTION_AUTO_LOGIN_RESULT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_AUTO_LOGIN_RESULT";
+    private static final String EXTRA_WEBVIEW_TEXT = "webview_text";
+    private static final String EXTRA_WEBVIEW_IMAGE_STATUS = "webview_image_status";
+    private static final String EXTRA_AUTO_LOGIN_STATUS = "auto_login_status";
+    private static final int SCALE_STEP_DEFAULT = 0;
+    private static final int SCALE_STEP_MAX = 75;
+    private static final String TUTORIAL_PREF = "floating_tutorial";
+    private static final String KEY_FLOAT_TUTORIAL_SHOWN = "float_menu_v2_shown";
+    private static final String KEY_GEMINI_TUTORIAL_SHOWN = "gemini_menu_v2_shown";
+    private static final String KEY_SCALE_TUTORIAL_SHOWN = "scale_menu_v1_shown";
+
+    private WindowManager windowManager;
+    private View bubbleView;
+    private View bubbleCard;
+    private View bubbleDimSpot;
+    private View bubblePresenceRing;
+    private ValueAnimator bubblePresenceAnimator;
+    private boolean keepPresenceUntilTouch = false;
+    private View discardZoneView;
+    private WindowManager.LayoutParams discardZoneParams;
+    private boolean isDiscardZoneActive = false;
+
+    private WindowManager.LayoutParams bubbleParams;
+
+    private int screenWidth;
+    private int screenHeight;
+    private int bubbleSize;
+
+    private View menuContainerView;
+    private androidx.cardview.widget.CardView menuCard;
+    private View morphMenuContent;
+    private View morphBubbleIcon;
+    private WindowManager.LayoutParams menuParams;
+    private boolean isMenuAnimating = false;
+    private boolean stopAfterMenuClose = false;
+    private ValueAnimator menuAnimator;
+    private boolean suppressMenuAnimatorEnd = false;
+    private ViewTreeObserver.OnGlobalLayoutListener keyboardLayoutListener;
+    private float menuBaseTranslationY = 0f;
+    private int currentGeminiKeyboardLift = 0;
+    private View tutorialOverlayView;
+
+    private View geminiChatContent;
+    private LinearLayout geminiMessagesContainer;
+    private ScrollView geminiScrollView;
+    private EditText geminiInput;
+    private View btnGeminiSend;
+    private TextView geminiStatusText;
+    private LoopingVideoView pendingGeminiIndicator;
+
+    private View scaleContent;
+    private VerticalScaleSlider scaleSlider;
+    private TextView scaleValueText;
+    private boolean isScaleVisible = false;
+
+    private View autoContent;
+    private View autoActionContainer;
+    private android.widget.ProgressBar autoProgressBar;
+    private boolean isAutoVisible = false;
+
+    private boolean isAutoRunning = false;
+    private ImageView autoIcon;
+    private String autoJsonResult = null;
+    
+    public static final String ACTION_START_AUTO_SCRAPE = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_START_AUTO_SCRAPE";
+    public static final String ACTION_AUTO_SCRAPE_RESULT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_AUTO_SCRAPE_RESULT";
+    public static final String ACTION_APPLY_AUTO_ANSWERS = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_APPLY_AUTO_ANSWERS";
+    public static final String EXTRA_AUTO_JSON = "auto_json";
+    private int geminiSendClickCount = 0;
+    private long geminiSendLastClickTime = 0;
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final List<GeminiClient.ChatMessage> chatHistory = new ArrayList<>();
+    private GeminiConfigProvider.Config geminiConfig;
+    private boolean isGeminiChatVisible = false;
+    private boolean isGeminiConfigLoading = false;
+    private boolean isGeminiSending = false;
+    private String queuedPromptForConfig;
+    private String pendingWebViewPrompt;
+    private String pendingToolWebViewText;
+    private Runnable pendingWebViewTimeout;
+    private Runnable pendingWebViewImageTimeout;
+    private Runnable pendingScaleToolImageRequest;
+    private int geminiToolUseCount = 0;
+    private boolean restoreScaleDefaultAfterToolImage = false;
+    private final Runnable autoLoginRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isAutoRunning) return;
+            Intent intent = new Intent(ACTION_RUN_AUTO_LOGIN);
+            intent.setPackage(getPackageName());
+            sendBroadcast(intent);
+            mainHandler.postDelayed(this, 1500);
+        }
+    };
+
+    private final BroadcastReceiver webViewTextReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent == null || intent.getAction() == null) return;
+            if (ACTION_AUTO_SCRAPE_RESULT.equals(intent.getAction())) {
+                autoJsonResult = intent.getStringExtra(EXTRA_AUTO_JSON);
+                if (autoProgressBar != null) autoProgressBar.setVisibility(View.GONE);
+                if (autoActionContainer != null) autoActionContainer.setVisibility(View.VISIBLE);
+                return;
+            }
+            if (ACTION_AUTO_LOGIN_RESULT.equals(intent.getAction())) {
+                handleAutoLoginResult(intent.getStringExtra(EXTRA_AUTO_LOGIN_STATUS));
+                return;
+            }
+            if (ACTION_WEBVIEW_IMAGE_RESULT.equals(intent.getAction())) {
+                handleWebViewImageResult(intent.getStringExtra(EXTRA_WEBVIEW_IMAGE_STATUS));
+                return;
+            }
+            if (!ACTION_WEBVIEW_TEXT_RESULT.equals(intent.getAction())) return;
+            if (pendingWebViewPrompt == null) return;
+
+            if (pendingWebViewTimeout != null) {
+                mainHandler.removeCallbacks(pendingWebViewTimeout);
+                pendingWebViewTimeout = null;
+            }
+
+            pendingWebViewPrompt = null;
+            String webViewText = intent.getStringExtra(EXTRA_WEBVIEW_TEXT);
+            if (webViewText == null) {
+                webViewText = "";
+            }
+            boolean contextMissing = webViewText.trim().isEmpty();
+            if (contextMissing) {
+                addChatBubble("Konteks halaman kosong, jawaban dibuat dari chat saja.", false, true);
+            }
+            requestGeminiAnswer(webViewText, contextMissing);
+        }
+    };
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_RESET_BUBBLE.equals(intent.getAction())) {
+            resetBubbleToInitialPosition();
+        }
+        return START_STICKY;
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public void onCreate() {
+        super.onCreate();
+
+        windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+
+        DisplayMetrics metrics = new DisplayMetrics();
+        windowManager.getDefaultDisplay().getMetrics(metrics);
+        screenWidth = metrics.widthPixels;
+        screenHeight = metrics.heightPixels;
+
+        LayoutInflater inflater = (LayoutInflater) getSystemService(LAYOUT_INFLATER_SERVICE);
+
+        // Konversi dp ke pixel
+        bubbleSize = (int) (60 * metrics.density);
+        
+        int layoutFlag = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
+
+        discardZoneView = new View(this);
+        discardZoneView.setBackgroundResource(R.drawable.bg_discard_zone_gradient);
+        discardZoneView.setAlpha(0f);
+        discardZoneView.setVisibility(View.GONE);
+        discardZoneParams = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                layoutFlag,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT);
+        discardZoneParams.gravity = Gravity.BOTTOM | Gravity.START;
+
+        // 2. Setup Floating Bubble
+        bubbleView = inflater.inflate(R.layout.layout_floating_bubble, null);
+        bubbleCard = bubbleView.findViewById(R.id.bubbleCard);
+        bubbleDimSpot = bubbleView.findViewById(R.id.bubbleDimSpot);
+        bubblePresenceRing = bubbleView.findViewById(R.id.bubblePresenceRing);
+        bubbleParams = new WindowManager.LayoutParams(
+                bubbleSize,
+                bubbleSize,
+                layoutFlag,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT);
+
+        bubbleParams.gravity = Gravity.TOP | Gravity.START;
+        bubbleParams.x = 0;
+        bubbleParams.y = screenHeight / 3;
+
+        windowManager.addView(bubbleView, bubbleParams);
+        windowManager.addView(discardZoneView, discardZoneParams);
+        vibrateBubbleShown();
+        showBubblePresencePulse(true);
+
+        // 3. Setup Floating Menu (Expanded State)
+        menuContainerView = inflater.inflate(R.layout.layout_floating_menu, null);
+        menuCard = menuContainerView.findViewById(R.id.menuCard);
+        morphMenuContent = menuContainerView.findViewById(R.id.morphMenuContent);
+        morphBubbleIcon = menuContainerView.findViewById(R.id.morphBubbleIcon);
+        geminiChatContent = menuContainerView.findViewById(R.id.geminiChatContent);
+        geminiMessagesContainer = menuContainerView.findViewById(R.id.geminiMessagesContainer);
+        geminiScrollView = menuContainerView.findViewById(R.id.geminiScrollView);
+        geminiInput = menuContainerView.findViewById(R.id.geminiInput);
+        btnGeminiSend = menuContainerView.findViewById(R.id.btnGeminiSend);
+        geminiStatusText = menuContainerView.findViewById(R.id.geminiStatusText);
+        scaleContent = menuContainerView.findViewById(R.id.scaleContent);
+        scaleSlider = menuContainerView.findViewById(R.id.scaleSlider);
+        scaleValueText = menuContainerView.findViewById(R.id.scaleValueText);
+
+        autoContent = menuContainerView.findViewById(R.id.autoContent);
+        autoActionContainer = menuContainerView.findViewById(R.id.autoActionContainer);
+        autoProgressBar = menuContainerView.findViewById(R.id.autoProgressBar);
+
+        menuParams = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                layoutFlag,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT);
+
+        menuParams.gravity = Gravity.TOP | Gravity.START;
+        menuParams.x = 0;
+        menuParams.y = 0;
+        menuParams.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE;
+
+        menuContainerView.setVisibility(View.GONE);
+        windowManager.addView(menuContainerView, menuParams);
+        setupGeminiKeyboardAvoidance();
+
+        setupLoopingVideo(menuContainerView.findViewById(R.id.videoToolCopy), R.raw.copy, true);
+        setupLoopingVideo(menuContainerView.findViewById(R.id.videoToolScale), R.raw.scale, true);
+        setupLoopingVideo(menuContainerView.findViewById(R.id.videoToolGemini), R.raw.gemini, true);
+IntentFilter webTextFilter = new IntentFilter();
+webTextFilter.addAction(ACTION_WEBVIEW_TEXT_RESULT);
+webTextFilter.addAction(ACTION_WEBVIEW_IMAGE_RESULT);
+webTextFilter.addAction(ACTION_AUTO_LOGIN_RESULT);
+webTextFilter.addAction(ACTION_AUTO_SCRAPE_RESULT);
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(webViewTextReceiver, webTextFilter, Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(webViewTextReceiver, webTextFilter);
+        }
+
+        // Klik di area transparan: sub-panel kembali ke menu utama, menu utama menutup.
+        menuContainerView.setOnClickListener(v -> {
+            if (isMenuAnimating) return;
+            if (isGeminiChatVisible) {
+                closeMenu();
+            } else if (isScaleVisible) {
+                showToolMenuFromScale();
+            } else {
+                closeMenu();
+            }
+        });
+
+        // Mencegah klik di dalam kotak tembus ke bawah (yang bisa memicu closeMenu)
+        menuCard.setOnClickListener(v -> {});
+
+        // Setup aksi tombol dalam menu
+        View btnToolCopy = menuContainerView.findViewById(R.id.btnToolCopy);
+        View btnToolAuto = menuContainerView.findViewById(R.id.btnToolAuto);
+        View btnToolAI = menuContainerView.findViewById(R.id.btnToolAI);
+        View btnToolScale = menuContainerView.findViewById(R.id.btnToolScale);
+        View btnMenuCloseDot = menuContainerView.findViewById(R.id.btnMenuCloseDot);
+        autoIcon = menuContainerView.findViewById(R.id.iconToolAuto);
+
+        applyPressScale(btnToolCopy);
+        applyPressScale(btnToolScale);
+        applyPressScale(btnToolAuto);
+        applyPressScale(btnToolAI);
+        applyPressScale(btnMenuCloseDot);
+        applyGeminiSendTouch();
+        startAutoIdleFloat();
+
+        btnToolCopy.setOnClickListener(v -> {
+            // Mengirim sinyal ke WebViewActivity untuk melakukan copy
+            Intent copyIntent = new Intent("id.web.bimasoft.sman4kotabengkuluv55.ACTION_COPY_TEXT");
+            copyIntent.setPackage(getPackageName());
+            sendBroadcast(copyIntent);
+        });
+
+        btnToolAuto.setOnClickListener(v -> {
+            isAutoVisible = true;
+            isScaleVisible = false;
+            isGeminiChatVisible = false;
+            setMenuFocusable(false);
+            
+            View btnAutoStart = menuContainerView.findViewById(R.id.btnAutoStart);
+            if (btnAutoStart != null) btnAutoStart.setVisibility(View.VISIBLE);
+            if (autoProgressBar != null) autoProgressBar.setVisibility(View.GONE);
+            if (autoActionContainer != null) autoActionContainer.setVisibility(View.GONE);
+            autoJsonResult = null;
+            
+            fadeContent(morphMenuContent, autoContent);
+        });
+
+        btnToolAI.setOnClickListener(v -> {
+            openGeminiChat();
+        });
+
+        btnToolScale.setOnClickListener(v -> {
+            isScaleVisible = true;
+            isGeminiChatVisible = false;
+            setMenuFocusable(false);
+            fadeContent(morphMenuContent, scaleContent);
+            scaleContent.postDelayed(() -> showScaleTutorialIfNeeded(), 320);
+        });
+
+        btnMenuCloseDot.setOnClickListener(v -> {
+            stopAfterMenuClose = true;
+            closeMenu();
+        });
+
+        scaleSlider.setProgress(SCALE_STEP_DEFAULT);
+        updateScaleValueText(scaleSlider.getProgress());
+        scaleSlider.setOnScaleChangeListener(step -> {
+            updateScaleValueText(step);
+            sendWebViewScale(scaleStepToWebViewScale(step));
+        });
+
+        View btnAutoBack = menuContainerView.findViewById(R.id.btnAutoBack);
+        View btnAutoStart = menuContainerView.findViewById(R.id.btnAutoStart);
+        View btnAutoCopy = menuContainerView.findViewById(R.id.btnAutoCopy);
+        View btnAutoPaste = menuContainerView.findViewById(R.id.btnAutoPaste);
+
+        btnAutoBack.setOnClickListener(v -> showToolMenuFromAuto());
+        btnAutoStart.setOnClickListener(v -> {
+            btnAutoStart.setVisibility(View.GONE);
+            autoProgressBar.setVisibility(View.VISIBLE);
+            startAutoScrape();
+        });
+        btnAutoCopy.setOnClickListener(v -> {
+            if (autoJsonResult != null) {
+                android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                android.content.ClipData clip = android.content.ClipData.newPlainText("Auto JSON", autoJsonResult);
+                clipboard.setPrimaryClip(clip);
+                android.widget.Toast.makeText(this, "JSON disalin!", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        btnAutoPaste.setOnClickListener(v -> {
+            android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard.hasPrimaryClip() && clipboard.getPrimaryClip().getItemCount() > 0) {
+                String pastedText = clipboard.getPrimaryClip().getItemAt(0).getText().toString();
+                applyAutoAnswers(pastedText);
+            }
+        });
+
+        View btnGeminiBack = menuContainerView.findViewById(R.id.btnGeminiBack);
+        btnGeminiBack.setOnClickListener(v -> showToolMenuFromGemini());
+        btnGeminiSend.setOnClickListener(v -> {
+            String prompt = geminiInput.getText().toString().trim();
+            if (prompt.isEmpty()) {
+                long now = System.currentTimeMillis();
+                if (now - geminiSendLastClickTime < 500) {
+                    geminiSendClickCount++;
+                } else {
+                    geminiSendClickCount = 1;
+                }
+                geminiSendLastClickTime = now;
+                if (geminiSendClickCount >= 3) {
+                    geminiSendClickCount = 0;
+                    geminiInput.setText("Jawablah pertanyaan ini");
+                    submitGeminiPrompt();
+                }
+                return;
+            }
+            geminiSendClickCount = 0;
+            submitGeminiPrompt();
+        });
+        geminiInput.setOnEditorActionListener((v, actionId, event) -> {
+            boolean isSendAction = actionId == EditorInfo.IME_ACTION_SEND;
+            boolean isEnterUp = event != null
+                    && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == KeyEvent.ACTION_UP;
+            if (isSendAction || isEnterUp) {
+                submitGeminiPrompt();
+                return true;
+            }
+            return false;
+        });
+        geminiInput.setSingleLine(true);
+        geminiInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        geminiInput.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        geminiInput.setOnFocusChangeListener((view, hasFocus) -> {
+            if (hasFocus) {
+                mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 80);
+                mainHandler.postDelayed(this::scrollGeminiToBottom, 180);
+                mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 260);
+                mainHandler.postDelayed(this::scrollGeminiToBottom, 420);
+            } else {
+                mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 120);
+            }
+        });
+
+        // 4. Touch Listener for Drag and Drop
+        bubbleView.setOnTouchListener(new View.OnTouchListener() {
+            private int initialX;
+            private int initialY;
+            private float initialTouchX;
+            private float initialTouchY;
+            private boolean isMoved = false;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        cancelBubblePresencePulse();
+                        setBubbleVisibleVisual();
+                        initialX = bubbleParams.x;
+                        initialY = bubbleParams.y;
+                        initialTouchX = event.getRawX();
+                        initialTouchY = event.getRawY();
+                        isMoved = false;
+                        return true;
+
+                    case MotionEvent.ACTION_MOVE:
+                        float dx = event.getRawX() - initialTouchX;
+                        float dy = event.getRawY() - initialTouchY;
+
+                        if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+                            isMoved = true;
+                        }
+
+                        int newX = initialX + (int) dx;
+                        int newY = initialY + (int) dy;
+
+                        bubbleParams.x = newX;
+                        bubbleParams.y = newY;
+                        updateDiscardZone(newY + (bubbleSize / 2));
+
+                        windowManager.updateViewLayout(bubbleView, bubbleParams);
+                        return true;
+
+                    case MotionEvent.ACTION_UP:
+                        bubbleView.animate().alpha(1f).setDuration(150).start();
+                        setBubbleIdleVisual();
+                        if (isDiscardZoneActive) {
+                            stopSelf();
+                        } else if (!isMoved) {
+                            openMenu();
+                        } else {
+                            snapToEdge();
+                        }
+                        hideDiscardZone();
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        hideDiscardZone();
+                        bubbleView.animate().alpha(1f).setDuration(150).start();
+                        setBubbleIdleVisual();
+                        return true;
+                }
+                return false;
+            }
+        });
+    }
+
+    private void openGeminiChat() {
+        isGeminiChatVisible = true;
+        isScaleVisible = false;
+        setMenuFocusable(true);
+        dismissTutorialOverlay(false);
+
+        fadeContent(morphMenuContent, geminiChatContent);
+        loadGeminiConfigIfNeeded();
+        mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 180);
+        mainHandler.postDelayed(this::showGeminiTutorialIfNeeded, 360);
+    }
+
+    private void showToolMenuFromGemini() {
+        hideKeyboard();
+        setMenuFocusable(false);
+        isGeminiChatVisible = false;
+        dismissTutorialOverlay(false);
+        resetGeminiKeyboardAvoidance(true);
+        fadeContent(geminiChatContent, morphMenuContent);
+    }
+
+    private void showToolMenuFromScale() {
+        isScaleVisible = false;
+        fadeContent(scaleContent, morphMenuContent);
+    }
+
+    private void showToolMenuFromAuto() {
+        isAutoVisible = false;
+        fadeContent(autoContent, morphMenuContent);
+    }
+
+    private void startAutoScrape() {
+        Intent intent = new Intent(ACTION_START_AUTO_SCRAPE);
+        intent.setPackage(getPackageName());
+        sendBroadcast(intent);
+    }
+
+    private void applyAutoAnswers(String json) {
+        Intent intent = new Intent(ACTION_APPLY_AUTO_ANSWERS);
+        intent.setPackage(getPackageName());
+        intent.putExtra(EXTRA_AUTO_JSON, json);
+        sendBroadcast(intent);
+        android.widget.Toast.makeText(this, "Menerapkan jawaban...", android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    private void toggleAutoMode() {
+        isAutoRunning = !isAutoRunning;
+        autoIcon.setImageResource(isAutoRunning ? R.drawable.ic_auto_pause : R.drawable.ic_tool_auto);
+        playAutoToggleScale();
+        if (isAutoRunning) {
+            startAutoLoginLoop();
+        } else {
+            stopAutoLoginLoop();
+        }
+    }
+
+    private void startAutoLoginLoop() {
+        mainHandler.removeCallbacks(autoLoginRunnable);
+        autoLoginRunnable.run();
+    }
+
+    private void stopAutoLoginLoop() {
+        mainHandler.removeCallbacks(autoLoginRunnable);
+    }
+
+    private void stopAutoMode() {
+        if (!isAutoRunning) return;
+        isAutoRunning = false;
+        stopAutoLoginLoop();
+        if (autoIcon != null) {
+            autoIcon.setImageResource(R.drawable.ic_tool_auto);
+            autoIcon.setTranslationX(0f);
+            autoIcon.setRotation(0f);
+            autoIcon.setScaleX(1f);
+            autoIcon.setScaleY(1f);
+            autoIcon.setTranslationY(0f);
+            startAutoIdleFloat();
+        }
+    }
+
+    private void handleAutoLoginResult(String status) {
+        if (!isAutoRunning || status == null) return;
+        if ("clicked".equals(status) || "missing_credentials".equals(status)) {
+            stopAutoMode();
+        }
+    }
+
+    private void startAutoIdleFloat() {
+        if (autoIcon == null) return;
+        autoIcon.animate().cancel();
+        autoIcon.animate()
+                .translationY(-dp(3))
+                .setDuration(900)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .withEndAction(() -> autoIcon.animate()
+                        .translationY(dp(3))
+                        .setDuration(900)
+                        .setInterpolator(new AccelerateDecelerateInterpolator())
+                        .withEndAction(this::startAutoIdleFloat)
+                        .start())
+                .start();
+    }
+
+    private void playAutoToggleScale() {
+        if (autoIcon == null) return;
+        autoIcon.animate().cancel();
+        ValueAnimator scale = ValueAnimator.ofFloat(0f, 1f);
+        scale.setDuration(220);
+        scale.setInterpolator(new AccelerateDecelerateInterpolator());
+        scale.addUpdateListener(animation -> {
+            float fraction = animation.getAnimatedFraction();
+            float iconScale = 1f + (0.18f * (float) Math.sin(fraction * Math.PI));
+            autoIcon.setScaleX(iconScale);
+            autoIcon.setScaleY(iconScale);
+        });
+        scale.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                autoIcon.setTranslationX(0f);
+                autoIcon.setRotation(0f);
+                autoIcon.setScaleX(1f);
+                autoIcon.setScaleY(1f);
+                autoIcon.setTranslationY(0f);
+                startAutoIdleFloat();
+            }
+        });
+        scale.start();
+    }
+
+    private void sendWebViewScale(int webViewScale) {
+        Intent scaleIntent = new Intent("id.web.bimasoft.sman4kotabengkuluv55.ACTION_SET_WEBVIEW_SCALE");
+        scaleIntent.setPackage(getPackageName());
+        scaleIntent.putExtra("scale_value", webViewScale);
+        sendBroadcast(scaleIntent);
+    }
+
+    private void updateScaleValueText(int progress) {
+        if (scaleValueText == null) return;
+        if (progress <= SCALE_STEP_DEFAULT) {
+            scaleValueText.setText("Default");
+        } else {
+            scaleValueText.setText("Scale " + progress + " / " + SCALE_STEP_MAX);
+        }
+    }
+
+    private int scaleStepToWebViewScale(int step) {
+        return 100 - Math.max(SCALE_STEP_DEFAULT, Math.min(SCALE_STEP_MAX, step));
+    }
+
+    private int webViewScaleToStep(int scale) {
+        return Math.max(SCALE_STEP_DEFAULT, Math.min(SCALE_STEP_MAX, 100 - scale));
+    }
+
+    private String scaleStatusText(int step) {
+        if (step <= SCALE_STEP_DEFAULT) return "Scale default";
+        if (step >= SCALE_STEP_MAX) return "Scale maksimal";
+        return "Scale " + step + " / " + SCALE_STEP_MAX;
+    }
+
+    private void applyPressScale(View view) {
+        if (view == null) return;
+        view.setOnTouchListener((v, event) -> {
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.animate().scaleX(1.08f).scaleY(1.08f).setDuration(90).start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                    break;
+            }
+            return false;
+        });
+    }
+
+    private void updateDiscardZone(int bubbleCenterY) {
+        int zoneStartY = screenHeight - dp(330);
+        boolean shouldShow = bubbleCenterY >= zoneStartY;
+        if (shouldShow) {
+            float depth = (bubbleCenterY - zoneStartY) / (float) dp(260);
+            float targetAlpha = Math.max(0.45f, Math.min(1f, depth));
+            if (!isDiscardZoneActive) {
+                isDiscardZoneActive = true;
+                discardZoneView.setVisibility(View.VISIBLE);
+                discardZoneView.setAlpha(0f);
+                discardZoneView.animate().alpha(targetAlpha).setDuration(120).start();
+            } else {
+                discardZoneView.setAlpha(targetAlpha);
+            }
+        } else if (isDiscardZoneActive) {
+            hideDiscardZone();
+        }
+    }
+
+    private void hideDiscardZone() {
+        isDiscardZoneActive = false;
+        if (discardZoneView == null) return;
+        discardZoneView.animate()
+                .alpha(0f)
+                .setDuration(120)
+                .withEndAction(() -> {
+                    if (!isDiscardZoneActive && discardZoneView != null) {
+                        discardZoneView.setVisibility(View.GONE);
+                    }
+                })
+                .start();
+    }
+
+    private void resetBubbleToInitialPosition() {
+        if (windowManager == null || bubbleView == null || bubbleParams == null) return;
+        mainHandler.post(() -> {
+            isMenuAnimating = false;
+            if (menuAnimator != null) {
+                suppressMenuAnimatorEnd = true;
+                menuAnimator.cancel();
+                suppressMenuAnimatorEnd = false;
+                menuAnimator = null;
+            }
+            stopAfterMenuClose = false;
+            hideKeyboard();
+            hideDiscardZone();
+            if (menuContainerView != null) {
+                menuContainerView.setVisibility(View.GONE);
+            }
+            if (bubbleView != null) {
+                bubbleView.animate().cancel();
+                bubbleView.setVisibility(View.VISIBLE);
+                bubbleView.setAlpha(1f);
+            }
+            vibrateBubbleShown();
+            bubbleParams.gravity = Gravity.TOP | Gravity.START;
+            bubbleParams.x = 0;
+            bubbleParams.y = screenHeight / 3;
+            try {
+                if (bubbleView.getWindowToken() != null) {
+                    windowManager.updateViewLayout(bubbleView, bubbleParams);
+                }
+            } catch (Exception ignored) {
+            }
+            setBubbleVisibleVisual();
+            showBubblePresencePulse(true);
+        });
+    }
+
+    private void showBubblePresencePulse(boolean keepUntilTouch) {
+        if (bubblePresenceRing == null || bubbleCard == null) return;
+
+        cancelBubblePresencePulse();
+        keepPresenceUntilTouch = keepUntilTouch;
+        bubbleCard.setAlpha(0f);
+        if (bubbleDimSpot != null) {
+            bubbleDimSpot.setAlpha(1f);
+        }
+        bubblePresenceRing.setVisibility(View.VISIBLE);
+        bubblePresenceRing.setAlpha(1f);
+        bubblePresenceRing.setRotation(0f);
+        bubblePresenceRing.setScaleX(1f);
+        bubblePresenceRing.setScaleY(1f);
+
+        bubblePresenceAnimator = ValueAnimator.ofFloat(0f, 1f);
+        bubblePresenceAnimator.setDuration(keepUntilTouch ? 1000 : 500);
+        if (keepUntilTouch) {
+            bubblePresenceAnimator.setRepeatCount(ValueAnimator.INFINITE);
+            bubblePresenceAnimator.setRepeatMode(ValueAnimator.RESTART);
+        }
+        bubblePresenceAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
+        bubblePresenceAnimator.addUpdateListener(animation -> {
+            float fraction = (float) animation.getAnimatedValue();
+            float pulse = (float) Math.sin(fraction * Math.PI * 4f);
+            float scale = 1f + (0.12f * Math.max(0f, pulse));
+            bubblePresenceRing.setRotation(360f * fraction);
+            bubblePresenceRing.setScaleX(scale);
+            bubblePresenceRing.setScaleY(scale);
+            bubblePresenceRing.setAlpha(keepPresenceUntilTouch ? 1f : 1f - (0.75f * fraction));
+        });
+        bubblePresenceAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                bubblePresenceAnimator = null;
+                if (keepUntilTouch) {
+                    return;
+                }
+                if (keepPresenceUntilTouch) {
+                    bubblePresenceRing.setAlpha(1f);
+                    bubblePresenceRing.setScaleX(1f);
+                    bubblePresenceRing.setScaleY(1f);
+                } else {
+                    bubblePresenceRing.setVisibility(View.GONE);
+                    bubblePresenceRing.setAlpha(0f);
+                    bubblePresenceRing.setScaleX(1f);
+                    bubblePresenceRing.setScaleY(1f);
+                    bubblePresenceRing.setRotation(0f);
+                }
+                setBubbleIdleVisual();
+            }
+        });
+        bubblePresenceAnimator.start();
+    }
+
+    private void cancelBubblePresencePulse() {
+        if (bubblePresenceAnimator != null) {
+            bubblePresenceAnimator.cancel();
+            bubblePresenceAnimator = null;
+        }
+        keepPresenceUntilTouch = false;
+        if (bubblePresenceRing != null) {
+            bubblePresenceRing.setVisibility(View.GONE);
+            bubblePresenceRing.setAlpha(0f);
+            bubblePresenceRing.setScaleX(1f);
+            bubblePresenceRing.setScaleY(1f);
+            bubblePresenceRing.setRotation(0f);
+        }
+    }
+
+    private void setBubbleIdleVisual() {
+        if (bubbleCard != null) {
+            bubbleCard.animate().alpha(0f).setDuration(180).start();
+        }
+        if (bubbleDimSpot != null) {
+            bubbleDimSpot.animate().alpha(1f).setDuration(180).start();
+        }
+    }
+
+    private void setBubbleVisibleVisual() {
+        if (bubbleDimSpot != null) {
+            bubbleDimSpot.animate().alpha(1f).setDuration(100).start();
+        }
+        if (bubbleCard != null) {
+            bubbleCard.animate().alpha(0f).setDuration(80).start();
+        }
+    }
+
+    private void vibrateBubbleShown() {
+        try {
+            if (bubbleView != null) {
+                bubbleView.performHapticFeedback(
+                        HapticFeedbackConstants.VIRTUAL_KEY,
+                        HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+                );
+            }
+
+            Vibrator vibrator;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                VibratorManager manager = (VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE);
+                vibrator = manager == null ? null : manager.getDefaultVibrator();
+            } else {
+                vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            }
+            if (vibrator == null || !vibrator.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createWaveform(
+                        new long[]{0, 45, 35, 65},
+                        new int[]{0, 180, 0, 230},
+                        -1
+                ));
+            } else {
+                vibrator.vibrate(new long[]{0, 45, 35, 65}, -1);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void applyGeminiSendTouch() {
+        if (!(btnGeminiSend instanceof ImageButton)) {
+            applyPressScale(btnGeminiSend);
+            return;
+        }
+
+        ImageButton sendButton = (ImageButton) btnGeminiSend;
+        sendButton.setImageResource(R.drawable.ic_send_outline);
+        sendButton.setOnTouchListener((v, event) -> {
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.animate().scaleX(1.08f).scaleY(1.08f).setDuration(90).start();
+                    fadeGeminiSendIcon(sendButton, R.drawable.ic_send_filled);
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                    fadeGeminiSendIcon(sendButton, R.drawable.ic_send_outline);
+                    break;
+            }
+            return false;
+        });
+    }
+
+    private void fadeGeminiSendIcon(ImageButton sendButton, int iconResId) {
+        sendButton.animate().cancel();
+        sendButton.animate()
+                .alpha(0f)
+                .setDuration(70)
+                .withEndAction(() -> {
+                    sendButton.setImageResource(iconResId);
+                    sendButton.animate().alpha(1f).setDuration(120).start();
+                })
+                .start();
+    }
+
+    private void submitGeminiPrompt() {
+        if (isGeminiSending) return;
+
+        String prompt = geminiInput.getText().toString().trim();
+        if (prompt.isEmpty()) return;
+
+        geminiInput.setText("");
+        addChatBubble(prompt, true, false);
+        chatHistory.add(new GeminiClient.ChatMessage("user", prompt));
+
+        isGeminiSending = true;
+        geminiToolUseCount = 0;
+        pendingToolWebViewText = null;
+        btnGeminiSend.setEnabled(false);
+
+        if (geminiConfig == null) {
+            queuedPromptForConfig = prompt;
+            loadGeminiConfigIfNeeded();
+            return;
+        }
+
+        requestWebViewText(prompt);
+    }
+
+    private void loadGeminiConfigIfNeeded() {
+        if (geminiConfig != null) {
+            setGeminiStatus("Siap");
+            return;
+        }
+        if (isGeminiConfigLoading) {
+            setGeminiStatus("Config...");
+            return;
+        }
+
+        isGeminiConfigLoading = true;
+        setGeminiStatus("Config...");
+        GeminiConfigProvider.fetch(this, new GeminiConfigProvider.Callback() {
+            @Override
+            public void onSuccess(GeminiConfigProvider.Config config) {
+                geminiConfig = config;
+                isGeminiConfigLoading = false;
+                setGeminiStatus("Siap");
+
+                if (queuedPromptForConfig != null) {
+                    String prompt = queuedPromptForConfig;
+                    queuedPromptForConfig = null;
+                    requestWebViewText(prompt);
+                }
+            }
+
+            @Override
+            public void onFailure(String errorType) {
+                isGeminiConfigLoading = false;
+                setGeminiStatus("Gagal");
+
+                if (queuedPromptForConfig != null) {
+                    queuedPromptForConfig = null;
+                    removeLastUserHistory();
+                    finishGeminiSending();
+                    addChatBubble("Config Gemini gagal dimuat: " + readableGeminiError(errorType), false, true);
+                }
+            }
+        });
+    }
+
+    private void requestWebViewText(String prompt) {
+        pendingWebViewPrompt = prompt;
+        setGeminiStatus("Konteks...");
+
+        Intent intent = new Intent(ACTION_GET_WEBVIEW_TEXT);
+        intent.setPackage(getPackageName());
+        sendBroadcast(intent);
+
+        pendingWebViewTimeout = () -> {
+            if (pendingWebViewPrompt == null) return;
+
+            pendingWebViewPrompt = null;
+            pendingWebViewTimeout = null;
+            addChatBubble("Konteks halaman tidak tersedia, jawaban dibuat dari chat saja.", false, true);
+            requestGeminiAnswer("", true);
+        };
+        mainHandler.postDelayed(pendingWebViewTimeout, 1500);
+    }
+
+    private void requestGeminiAnswer(String webViewText, boolean contextMissing) {
+        requestGeminiAnswer(webViewText, contextMissing, null);
+    }
+
+    private void requestGeminiAnswer(
+            String webViewText,
+            boolean contextMissing,
+            WebViewSnapshotStore.Snapshot imageSnapshot
+    ) {
+        if (geminiConfig == null) {
+            removeLastUserHistory();
+            finishGeminiSending();
+            addChatBubble("Config Gemini belum tersedia.", false, true);
+            return;
+        }
+
+        pendingToolWebViewText = webViewText == null ? "" : webViewText;
+        setGeminiStatus(imageSnapshot == null ? (contextMissing ? "Tanpa konteks" : "Menjawab...") : "Lihat foto...");
+        if (pendingGeminiIndicator == null) {
+            showPendingGeminiIndicator();
+        }
+        GeminiClient.generate(
+                geminiConfig,
+                new ArrayList<>(chatHistory),
+                pendingToolWebViewText,
+                AppSettings.getAiPrompt(this),
+                imageSnapshot,
+                geminiToolUseCount,
+                new GeminiClient.Callback() {
+            @Override
+            public void onSuccess(String text) {
+                if (handleGeminiToolCommand(text)) {
+                    return;
+                }
+                removePendingGeminiIndicator();
+                chatHistory.add(new GeminiClient.ChatMessage("model", text));
+                addGeminiAnswerBubble(text);
+                setGeminiStatus("Siap");
+                finishGeminiSending();
+            }
+
+            @Override
+            public void onFailure(String errorType) {
+                removePendingGeminiIndicator();
+                removeLastUserHistory();
+                addChatBubble("Gemini gagal membalas: " + readableGeminiError(errorType), false, true);
+                setGeminiStatus("Gagal");
+                finishGeminiSending();
+            }
+        });
+    }
+
+    private boolean handleGeminiToolCommand(String text) {
+        String command = text == null ? "" : text.trim().toLowerCase();
+        if (!command.equals("/foto")
+                && !command.matches("/scale\\s+(default|max|maksimal|[0-9]|[1-6][0-9]|7[0-5])")) {
+            return false;
+        }
+        if (geminiToolUseCount >= 2) {
+            removePendingGeminiIndicator();
+            addChatBubble("Gambar WebView belum cukup terbaca untuk jawaban pasti. Coba atur scale manual atau kirim pertanyaan dengan konteks tambahan", false, true);
+            setGeminiStatus("Siap");
+            finishGeminiSending();
+            return true;
+        }
+
+        geminiToolUseCount++;
+        if (command.equals("/foto")) {
+            requestWebViewImage("Foto...");
+            return true;
+        }
+
+        int scaleStep = parseScaleCommand(command);
+        applyScaleStep(scaleStep);
+        restoreScaleDefaultAfterToolImage = scaleStep != SCALE_STEP_DEFAULT;
+        requestWebViewImageAfterScale(scaleStatusText(scaleStep));
+        return true;
+    }
+
+    private void applyScaleStep(int scaleStep) {
+        int safeStep = Math.max(SCALE_STEP_DEFAULT, Math.min(SCALE_STEP_MAX, scaleStep));
+        if (scaleSlider != null) {
+            scaleSlider.setProgress(safeStep);
+        } else {
+            sendWebViewScale(scaleStepToWebViewScale(safeStep));
+        }
+    }
+
+    private int parseScaleCommand(String command) {
+        try {
+            String[] parts = command.trim().split("\\s+");
+            if (parts.length >= 2) {
+                if ("default".equals(parts[1])) {
+                    return SCALE_STEP_DEFAULT;
+                }
+                if ("max".equals(parts[1]) || "maksimal".equals(parts[1])) {
+                    return SCALE_STEP_MAX;
+                }
+                int requested = Integer.parseInt(parts[1]);
+                return Math.max(SCALE_STEP_DEFAULT, Math.min(SCALE_STEP_MAX, requested));
+            }
+        } catch (Exception ignored) {
+        }
+        return SCALE_STEP_DEFAULT;
+    }
+
+    private void requestWebViewImage(String status) {
+        setGeminiStatus(status);
+        Intent intent = new Intent(ACTION_GET_WEBVIEW_IMAGE);
+        intent.setPackage(getPackageName());
+        sendBroadcast(intent);
+
+        if (pendingWebViewImageTimeout != null) {
+            mainHandler.removeCallbacks(pendingWebViewImageTimeout);
+        }
+        pendingWebViewImageTimeout = () -> {
+            pendingWebViewImageTimeout = null;
+            restoreScaleAfterToolImageIfNeeded();
+            removePendingGeminiIndicator();
+            addChatBubble("Gambar WebView tidak tersedia.", false, true);
+            setGeminiStatus("Gagal");
+            finishGeminiSending();
+        };
+        mainHandler.postDelayed(pendingWebViewImageTimeout, 1800);
+    }
+
+    private void requestWebViewImageAfterScale(String status) {
+        setGeminiStatus(status + "...");
+        if (pendingScaleToolImageRequest != null) {
+            mainHandler.removeCallbacks(pendingScaleToolImageRequest);
+        }
+        pendingScaleToolImageRequest = () -> {
+            pendingScaleToolImageRequest = null;
+            requestWebViewImage(status);
+        };
+        mainHandler.postDelayed(pendingScaleToolImageRequest, 320);
+    }
+
+    private void handleWebViewImageResult(String status) {
+        if (pendingWebViewImageTimeout == null || !isGeminiSending) return;
+        mainHandler.removeCallbacks(pendingWebViewImageTimeout);
+        pendingWebViewImageTimeout = null;
+
+        if (!"ok".equals(status)) {
+            restoreScaleAfterToolImageIfNeeded();
+            removePendingGeminiIndicator();
+            addChatBubble("Gagal mengambil gambar WebView.", false, true);
+            setGeminiStatus("Gagal");
+            finishGeminiSending();
+            return;
+        }
+
+        WebViewSnapshotStore.Snapshot snapshot = WebViewSnapshotStore.getLatest();
+        if (snapshot == null) {
+            restoreScaleAfterToolImageIfNeeded();
+            removePendingGeminiIndicator();
+            addChatBubble("Gambar WebView kosong.", false, true);
+            setGeminiStatus("Gagal");
+            finishGeminiSending();
+            return;
+        }
+
+        restoreScaleAfterToolImageIfNeeded();
+        requestGeminiAnswer(pendingToolWebViewText == null ? "" : pendingToolWebViewText, false, snapshot);
+    }
+
+    private void restoreScaleAfterToolImageIfNeeded() {
+        if (!restoreScaleDefaultAfterToolImage) return;
+        restoreScaleDefaultAfterToolImage = false;
+        applyScaleStep(SCALE_STEP_DEFAULT);
+    }
+
+    private void finishGeminiSending() {
+        if (pendingScaleToolImageRequest != null) {
+            mainHandler.removeCallbacks(pendingScaleToolImageRequest);
+            pendingScaleToolImageRequest = null;
+        }
+        if (pendingWebViewImageTimeout != null) {
+            mainHandler.removeCallbacks(pendingWebViewImageTimeout);
+            pendingWebViewImageTimeout = null;
+        }
+        restoreScaleAfterToolImageIfNeeded();
+        pendingToolWebViewText = null;
+        geminiToolUseCount = 0;
+        isGeminiSending = false;
+        btnGeminiSend.setEnabled(true);
+    }
+
+    private void removeLastUserHistory() {
+        int lastIndex = chatHistory.size() - 1;
+        if (lastIndex >= 0 && "user".equals(chatHistory.get(lastIndex).role)) {
+            chatHistory.remove(lastIndex);
+        }
+    }
+
+    private void addChatBubble(String text, boolean fromUser, boolean isError) {
+        TextView bubble = createChatTextView(text, fromUser, isError);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        lp.setMargins(0, dp(4), 0, dp(4));
+        lp.gravity = fromUser ? Gravity.END : Gravity.START;
+        geminiMessagesContainer.addView(bubble, lp);
+        scrollGeminiToBottom();
+    }
+
+    private void scrollGeminiToBottom() {
+        if (geminiScrollView == null) return;
+        geminiScrollView.post(() -> geminiScrollView.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void setupGeminiKeyboardAvoidance() {
+        if (menuContainerView == null || keyboardLayoutListener != null) return;
+        keyboardLayoutListener = this::updateGeminiKeyboardAvoidance;
+        menuContainerView.getViewTreeObserver().addOnGlobalLayoutListener(keyboardLayoutListener);
+    }
+
+    private void updateGeminiKeyboardAvoidance() {
+        if (menuContainerView == null || menuCard == null || geminiInput == null) return;
+        if (!isGeminiChatVisible || menuContainerView.getVisibility() != View.VISIBLE || isMenuAnimating) {
+            resetGeminiKeyboardAvoidance(true);
+            return;
+        }
+
+        Rect visibleFrame = new Rect();
+        menuContainerView.getWindowVisibleDisplayFrame(visibleFrame);
+        int rootHeight = menuContainerView.getRootView().getHeight();
+        if (rootHeight <= 0) {
+            rootHeight = screenHeight;
+        }
+
+        int[] rootLocation = new int[2];
+        int[] inputLocation = new int[2];
+        int[] cardLocation = new int[2];
+        menuContainerView.getLocationOnScreen(rootLocation);
+        geminiInput.getLocationOnScreen(inputLocation);
+        menuCard.getLocationOnScreen(cardLocation);
+
+        int keyboardHeight = Math.max(0, rootLocation[1] + rootHeight - visibleFrame.bottom);
+        boolean keyboardVisible = keyboardHeight > dp(120);
+        int desiredLift = 0;
+
+        if (keyboardVisible) {
+            int inputBottomInsideCard = inputLocation[1] - cardLocation[1] + geminiInput.getHeight();
+            int projectedInputBottom = rootLocation[1] + Math.round(menuBaseTranslationY) + inputBottomInsideCard;
+            int overlap = projectedInputBottom + dp(18) - visibleFrame.bottom;
+            desiredLift = Math.max(0, overlap + dp(18));
+        } else if (geminiInput.hasFocus()) {
+            desiredLift = dp(170);
+        }
+
+        int maxLift = Math.max(0, Math.round(menuBaseTranslationY) - dp(18));
+        desiredLift = Math.min(desiredLift, maxLift);
+        applyGeminiKeyboardLift(desiredLift, true);
+        if (desiredLift > 0) {
+            scrollGeminiToBottom();
+        }
+    }
+
+    private void resetGeminiKeyboardAvoidance(boolean animated) {
+        applyGeminiKeyboardLift(0, animated);
+    }
+
+    private void applyGeminiKeyboardLift(int lift, boolean animated) {
+        if (menuCard == null) return;
+        int safeLift = Math.max(0, lift);
+        float targetY = menuBaseTranslationY - safeLift;
+        if (currentGeminiKeyboardLift == safeLift && Math.abs(menuCard.getTranslationY() - targetY) < 1f) {
+            return;
+        }
+        currentGeminiKeyboardLift = safeLift;
+        menuCard.animate().cancel();
+        if (!animated) {
+            menuCard.setTranslationY(targetY);
+            return;
+        }
+        menuCard.animate()
+                .translationY(targetY)
+                .setDuration(180)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .start();
+    }
+
+    private TextView createChatTextView(String text, boolean fromUser, boolean isError) {
+        TextView bubble = new TextView(this);
+        bubble.setText(text);
+        bubble.setTextSize(11);
+        bubble.setTextColor(Color.parseColor(isError ? "#8A1F11" : "#333333"));
+        bubble.setPadding(dp(9), dp(7), dp(9), dp(7));
+        bubble.setMaxWidth(dp(126));
+
+        GradientDrawable background = new GradientDrawable();
+        background.setCornerRadius(dp(10));
+        if (isError) {
+            background.setColor(Color.parseColor("#FFEBEE"));
+        } else {
+            background.setColor(Color.parseColor(fromUser ? "#E3F2FD" : "#F3F4F6"));
+        }
+        bubble.setBackground(background);
+        return bubble;
+    }
+
+    private void fadeContent(View viewToHide, View viewToShow) {
+        viewToShow.setVisibility(View.VISIBLE);
+        viewToShow.setAlpha(0f);
+        viewToHide.animate()
+                .alpha(0f)
+                .setDuration(120)
+                .withEndAction(() -> {
+                    viewToHide.setVisibility(View.GONE);
+                    viewToShow.animate().alpha(1f).setDuration(160).start();
+                })
+                .start();
+    }
+
+    private void setGeminiStatus(String text) {
+        geminiStatusText.setText(text);
+    }
+
+    private void showPendingGeminiIndicator() {
+        removePendingGeminiIndicator();
+        LinearLayout row = createGeminiIndicatorRow(null);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        rowLp.setMargins(0, dp(4), 0, dp(4));
+        pendingGeminiIndicator = (LoopingVideoView) row.getChildAt(0);
+        geminiMessagesContainer.addView(row, rowLp);
+        pendingGeminiIndicator.playLoop();
+        geminiScrollView.post(() -> geminiScrollView.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void removePendingGeminiIndicator() {
+        if (pendingGeminiIndicator == null) return;
+        pendingGeminiIndicator.pauseAtStart();
+        View parent = (View) pendingGeminiIndicator.getParent();
+        if (parent != null && parent.getParent() == geminiMessagesContainer) {
+            geminiMessagesContainer.removeView(parent);
+        }
+        pendingGeminiIndicator = null;
+    }
+
+    private void addGeminiAnswerBubble(String text) {
+        TextView bubble = createChatTextView(text, false, false);
+        LinearLayout row = createGeminiIndicatorRow(bubble);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        rowLp.setMargins(0, dp(4), 0, dp(4));
+        geminiMessagesContainer.addView(row, rowLp);
+        LoopingVideoView indicator = (LoopingVideoView) row.getChildAt(0);
+        indicator.pauseAtStart();
+        geminiScrollView.post(() -> geminiScrollView.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private LinearLayout createGeminiIndicatorRow(View answerBubble) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+
+        LoopingVideoView indicator = new LoopingVideoView(this);
+        indicator.setVideoResource(R.raw.gemini_answer, false);
+        LinearLayout.LayoutParams indicatorLp = new LinearLayout.LayoutParams(dp(28), dp(28));
+        indicatorLp.setMargins(0, dp(4), dp(6), dp(4));
+        row.addView(indicator, indicatorLp);
+
+        if (answerBubble != null) {
+            row.addView(answerBubble);
+        }
+        return row;
+    }
+
+    private void setupLoopingVideo(LoopingVideoView videoView, int rawResId, boolean autoStart) {
+        if (videoView == null) return;
+        videoView.setVideoResource(rawResId, autoStart);
+    }
+
+    private String readableGeminiError(String errorType) {
+        if ("invalid_license".equals(errorType)) return "lisensi tidak valid";
+        if ("missing_api_key".equals(errorType)) return "API key belum tersedia";
+        if ("gemini_error".equals(errorType)) return "respons server tidak valid";
+        if ("empty_response".equals(errorType)) return "jawaban kosong";
+        if ("network_error".equals(errorType)) return "koneksi bermasalah";
+        return errorType == null ? "error tidak dikenal" : errorType;
+    }
+
+    private void setMenuFocusable(boolean focusable) {
+        if (menuParams == null) return;
+        int nextFlags = focusable ? 0 : WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        if (menuParams.flags == nextFlags) return;
+
+        menuParams.flags = nextFlags;
+        if (menuContainerView != null && menuContainerView.getWindowToken() != null) {
+            windowManager.updateViewLayout(menuContainerView, menuParams);
+        }
+    }
+
+    private void hideKeyboard() {
+        try {
+            geminiInput.clearFocus();
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(geminiInput.getWindowToken(), 0);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void showFloatTutorialIfNeeded() {
+        if (isGeminiChatVisible || isScaleVisible || hasTutorialBeenShown(KEY_FLOAT_TUTORIAL_SHOWN)) {
+            return;
+        }
+        menuContainerView.post(() -> {
+            if (isGeminiChatVisible || isScaleVisible || hasTutorialBeenShown(KEY_FLOAT_TUTORIAL_SHOWN)) {
+                return;
+            }
+            View closeDot = menuContainerView.findViewById(R.id.btnMenuCloseDot);
+            View btnCopy = menuContainerView.findViewById(R.id.btnToolCopy);
+            View btnAuto = menuContainerView.findViewById(R.id.btnToolAuto);
+            View btnScale = menuContainerView.findViewById(R.id.btnToolScale);
+            View btnAI = menuContainerView.findViewById(R.id.btnToolAI);
+
+            TutorialHighlightView.Step copyStep = buildTutorialStep(
+                    btnCopy, true,
+                    "Salin",
+                    "Salin untuk menyalin teks yang terlihat di halaman ujian",
+                    "Ketuk popup untuk lanjut"
+            );
+            TutorialHighlightView.Step autoStep = buildTutorialStep(
+                    btnAuto, true,
+                    "Auto",
+                    "Auto untuk otomatis mengerjakan ujian",
+                    "Ketuk popup untuk lanjut"
+            );
+            TutorialHighlightView.Step scaleStep = buildTutorialStep(
+                    btnScale, true,
+                    "Scale",
+                    "Scale untuk mengatur ukuran dari halaman ujian",
+                    "Ketuk popup untuk lanjut"
+            );
+            TutorialHighlightView.Step geminiStep = buildTutorialStep(
+                    btnAI, true,
+                    "Gemini",
+                    "Gemini untuk membuka obrolan yang terhubung langsung dengan AI",
+                    "Ketuk popup untuk lanjut"
+            );
+            TutorialHighlightView.Step closeStep = buildTutorialStep(
+                    closeDot == null ? morphMenuContent : closeDot,
+                    false,
+                    "Tutup Bubble",
+                    "Titik merah menutup float bubble dari layar saat alat tidak dibutuhkan",
+                    "Ketuk popup untuk selesai"
+            );
+            showHighlightTutorial(KEY_FLOAT_TUTORIAL_SHOWN, copyStep, autoStep, scaleStep, geminiStep, closeStep);
+        });
+    }
+
+    private void showGeminiTutorialIfNeeded() {
+        if (!isGeminiChatVisible || hasTutorialBeenShown(KEY_GEMINI_TUTORIAL_SHOWN)) {
+            return;
+        }
+        menuContainerView.post(() -> {
+            if (!isGeminiChatVisible || hasTutorialBeenShown(KEY_GEMINI_TUTORIAL_SHOWN)) {
+                return;
+            }
+            TutorialHighlightView.Step inputStep = buildTutorialStep(
+                    geminiInput,
+                    true,
+                    "Input Gemini",
+                    "Tulis pertanyaan lalu tekan tombol kirim",
+                    "Ketuk popup untuk lanjut"
+            );
+            TutorialHighlightView.Step sendStep = buildTutorialStep(
+                    btnGeminiSend,
+                    false,
+                    "Kirim Langsung",
+                    "Ketuk tombol kirim secara cepat untuk otomatis menanyakan pertanyaan halaman ujian",
+                    "Ketuk popup untuk selesai"
+            );
+            showHighlightTutorial(KEY_GEMINI_TUTORIAL_SHOWN, inputStep, sendStep);
+        });
+    }
+
+    private void showScaleTutorialIfNeeded() {
+        if (!isScaleVisible || hasTutorialBeenShown(KEY_SCALE_TUTORIAL_SHOWN)) {
+            return;
+        }
+        menuContainerView.post(() -> {
+            if (!isScaleVisible || hasTutorialBeenShown(KEY_SCALE_TUTORIAL_SHOWN)) {
+                return;
+            }
+            View slider = menuContainerView.findViewById(R.id.scaleSlider);
+            if (slider == null) return;
+            TutorialHighlightView.Step sliderStep = buildTutorialStep(
+                    slider,
+                    true,
+                    "Atur Scale",
+                    "Tarik slider ini ke atas untuk mengatur ukuran halaman ujian",
+                    "Ketuk popup untuk selesai"
+            );
+            showHighlightTutorial(KEY_SCALE_TUTORIAL_SHOWN, sliderStep);
+        });
+    }
+
+    private boolean hasTutorialBeenShown(String key) {
+        SharedPreferences prefs = getSharedPreferences(TUTORIAL_PREF, MODE_PRIVATE);
+        return prefs.getBoolean(key, false);
+    }
+
+    private void markTutorialShown(String key) {
+        getSharedPreferences(TUTORIAL_PREF, MODE_PRIVATE)
+                .edit()
+                .putBoolean(key, true)
+                .apply();
+    }
+
+    private TutorialHighlightView.Step buildTutorialStep(
+            View target,
+            boolean bar,
+            String title,
+            String body,
+            String hint
+    ) {
+        int[] rootLocation = new int[2];
+        int[] targetLocation = new int[2];
+        menuContainerView.getLocationOnScreen(rootLocation);
+        target.getLocationOnScreen(targetLocation);
+
+        float centerX = targetLocation[0] - rootLocation[0] + (target.getWidth() / 2f);
+        float centerY = targetLocation[1] - rootLocation[1] + (target.getHeight() / 2f);
+        if (bar) {
+            return new TutorialHighlightView.Step(
+                    centerX,
+                    centerY,
+                    Math.max(dp(34), target.getWidth() + dp(18)),
+                    Math.max(dp(34), target.getHeight() + dp(18)),
+                    title,
+                    body,
+                    hint
+            );
+        }
+        return new TutorialHighlightView.Step(
+                centerX,
+                centerY,
+                Math.max(target.getWidth(), target.getHeight()) * 0.82f,
+                title,
+                body,
+                hint
+        );
+    }
+
+    private void showHighlightTutorial(
+            String prefKey,
+            TutorialHighlightView.Step... steps
+    ) {
+        if (menuContainerView == null || menuContainerView.getVisibility() != View.VISIBLE) return;
+        if (!(menuContainerView instanceof FrameLayout)) return;
+        dismissTutorialOverlay(false);
+
+        FrameLayout root = (FrameLayout) menuContainerView;
+        TutorialHighlightView overlay = new TutorialHighlightView(this, () -> {
+            markTutorialShown(prefKey);
+            dismissTutorialOverlay(false);
+        }, true, steps);
+        tutorialOverlayView = overlay;
+        root.addView(overlay, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        overlay.start();
+    }
+
+    private void dismissTutorialOverlay(boolean animated) {
+        if (tutorialOverlayView == null || menuContainerView == null) return;
+        View overlay = tutorialOverlayView;
+        tutorialOverlayView = null;
+        Runnable remove = () -> {
+            try {
+                ViewGroup parent = (ViewGroup) overlay.getParent();
+                if (parent != null) parent.removeView(overlay);
+            } catch (Exception ignored) {
+            }
+        };
+        if (!animated) {
+            remove.run();
+            return;
+        }
+        overlay.animate().alpha(0f).setDuration(120).withEndAction(remove).start();
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
+    }
+
+    private void snapToEdge() {
+        int currentX = bubbleParams.x;
+        int middleX = screenWidth / 2;
+        int targetX = (currentX < middleX) ? 0 : screenWidth - bubbleView.getWidth();
+
+        ValueAnimator animator = ValueAnimator.ofInt(currentX, targetX);
+        animator.setDuration(300);
+        animator.setInterpolator(new OvershootInterpolator(1.0f));
+        animator.addUpdateListener(animation -> {
+            bubbleParams.x = (int) animation.getAnimatedValue();
+            if (bubbleView.getWindowToken() != null) {
+                windowManager.updateViewLayout(bubbleView, bubbleParams);
+            }
+        });
+        animator.start();
+    }
+
+    private void openMenu() {
+        if (isMenuAnimating || menuContainerView.getVisibility() == View.VISIBLE) return;
+        isMenuAnimating = true;
+        cancelBubblePresencePulse();
+        setBubbleVisibleVisual();
+        bubbleView.animate().cancel();
+        bubbleView.setAlpha(1f);
+        bubbleView.setVisibility(View.VISIBLE);
+        menuContainerView.setVisibility(View.VISIBLE);
+        setMenuFocusable(isGeminiChatVisible);
+
+        if (isGeminiChatVisible) {
+            morphMenuContent.setVisibility(View.GONE);
+            if (scaleContent != null) scaleContent.setVisibility(View.GONE);
+            if (autoContent != null) autoContent.setVisibility(View.GONE);
+            geminiChatContent.setVisibility(View.VISIBLE);
+            geminiChatContent.setAlpha(0f);
+        } else if (isScaleVisible) {
+            morphMenuContent.setVisibility(View.GONE);
+            geminiChatContent.setVisibility(View.GONE);
+            if (autoContent != null) autoContent.setVisibility(View.GONE);
+            scaleContent.setVisibility(View.VISIBLE);
+            scaleContent.setAlpha(0f);
+        } else if (isAutoVisible) {
+            morphMenuContent.setVisibility(View.GONE);
+            geminiChatContent.setVisibility(View.GONE);
+            if (scaleContent != null) scaleContent.setVisibility(View.GONE);
+            autoContent.setVisibility(View.VISIBLE);
+            autoContent.setAlpha(0f);
+        } else {
+            if (scaleContent != null) scaleContent.setVisibility(View.GONE);
+            if (autoContent != null) autoContent.setVisibility(View.GONE);
+            geminiChatContent.setVisibility(View.GONE);
+            morphMenuContent.setVisibility(View.VISIBLE);
+            morphMenuContent.setAlpha(0f);
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+        
+        // Ukuran menu (persegi panjang ke bawah)
+        int menuWidth = (int) (180 * density);
+        int menuHeight = (int) (300 * density);
+        
+        // Kompensasi layout_margin="2dp" pada bubbleView agar tidak blink
+        int marginPx = (int) (2 * density);
+        int initialSize = bubbleSize - (2 * marginPx);
+
+        float startX = bubbleParams.x + marginPx;
+        float startY = bubbleParams.y + marginPx;
+
+        // Target dengan margin agar kotak tidak menempel ke tepi layar.
+        int edgeMargin = (int) (16 * density);
+        int verticalEdgeMargin = (int) (72 * density);
+        float targetX;
+        if (bubbleParams.x > screenWidth / 2) {
+            targetX = screenWidth - menuWidth - edgeMargin;
+        } else {
+            targetX = edgeMargin;
+        }
+
+        float targetY = bubbleParams.y;
+        if (targetY < verticalEdgeMargin) targetY = verticalEdgeMargin;
+        if (targetY + menuHeight > screenHeight - verticalEdgeMargin) {
+            targetY = screenHeight - menuHeight - verticalEdgeMargin;
+        }
+
+        // Reset state awal (berupa bulat seukuran bubble)
+        menuCard.setTranslationX(startX);
+        menuCard.setTranslationY(startY);
+        menuBaseTranslationY = startY;
+        currentGeminiKeyboardLift = 0;
+        menuCard.setRadius(initialSize / 2f);
+        menuCard.setCardElevation(4 * density); // samakan dengan bubble awal
+        
+        android.view.ViewGroup.LayoutParams params = menuCard.getLayoutParams();
+        params.width = initialSize;
+        params.height = initialSize;
+        menuCard.setLayoutParams(params);
+
+        morphBubbleIcon.setAlpha(0f);
+        morphMenuContent.setAlpha(0f);
+
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        menuAnimator = animator;
+        animator.setDuration(250); // Dipercepat sedikit
+        animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+
+        final float finalTargetX = targetX;
+        final float finalTargetY = targetY;
+        final float cornerTarget = 24 * density; // Sudut melengkung yang lebih elegan
+        final float cornerStart = initialSize / 2f;
+
+        animator.addUpdateListener(anim -> {
+            float fraction = anim.getAnimatedFraction();
+            
+            params.width = (int) (initialSize + (menuWidth - initialSize) * fraction);
+            params.height = (int) (initialSize + (menuHeight - initialSize) * fraction);
+            menuCard.setLayoutParams(params);
+            
+            menuCard.setTranslationX(startX + (finalTargetX - startX) * fraction);
+            menuCard.setTranslationY(startY + (finalTargetY - startY) * fraction);
+            
+            menuCard.setRadius(cornerStart - ((cornerStart - cornerTarget) * fraction));
+            menuCard.setCardElevation((4 * density) + ((4 * density) * fraction)); // 4dp ke 8dp
+            
+            // Ikon bubble asli tetap diam dan hanya fade out; kartu menu yang morph di belakangnya.
+            if (fraction < 0.5f) {
+                bubbleView.setAlpha(1f - (fraction * 2f));
+            } else {
+                bubbleView.setAlpha(0f);
+                morphBubbleIcon.setAlpha(0f);
+                if (isGeminiChatVisible) geminiChatContent.setAlpha((fraction - 0.5f) * 2f);
+                else if (isScaleVisible) scaleContent.setAlpha((fraction - 0.5f) * 2f);
+                else if (isAutoVisible) autoContent.setAlpha((fraction - 0.5f) * 2f);
+                else morphMenuContent.setAlpha((fraction - 0.5f) * 2f);
+            }
+        });
+
+        // Pastikan final state diset tegas untuk mencegah blink di akhir
+        animator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (suppressMenuAnimatorEnd) return;
+                params.width = menuWidth;
+                params.height = menuHeight;
+                menuCard.setLayoutParams(params);
+                menuCard.setTranslationX(finalTargetX);
+                menuCard.setTranslationY(finalTargetY);
+                menuBaseTranslationY = finalTargetY;
+                currentGeminiKeyboardLift = 0;
+                menuCard.setRadius(cornerTarget);
+                morphBubbleIcon.setAlpha(0f);
+                bubbleView.setAlpha(1f);
+                bubbleView.setVisibility(View.GONE);
+                if (isGeminiChatVisible) geminiChatContent.setAlpha(1f);
+                else if (isScaleVisible) scaleContent.setAlpha(1f);
+                else if (isAutoVisible) autoContent.setAlpha(1f);
+                else morphMenuContent.setAlpha(1f);
+                isMenuAnimating = false;
+                if (menuAnimator == animation) {
+                    menuAnimator = null;
+                }
+                if (isGeminiChatVisible) {
+                    updateGeminiKeyboardAvoidance();
+                    showGeminiTutorialIfNeeded();
+                } else if (!isScaleVisible) {
+                    showFloatTutorialIfNeeded();
+                }
+            }
+        });
+
+        animator.start();
+    }
+
+    private void closeMenu() {
+        if (isMenuAnimating || menuContainerView.getVisibility() != View.VISIBLE) return;
+        isMenuAnimating = true;
+        dismissTutorialOverlay(false);
+        if (isGeminiChatVisible) {
+            hideKeyboard();
+            setMenuFocusable(false);
+        }
+        resetGeminiKeyboardAvoidance(false);
+
+        float density = getResources().getDisplayMetrics().density;
+        int menuWidth = (int) (180 * density);
+        int menuHeight = (int) (300 * density);
+        
+        int marginPx = (int) (2 * density);
+        int finalSize = bubbleSize - (2 * marginPx);
+
+        float startX = menuCard.getTranslationX();
+        float targetX = bubbleParams.x + marginPx;
+
+        float startY = menuCard.getTranslationY();
+        float targetY = bubbleParams.y + marginPx;
+        
+        android.view.ViewGroup.LayoutParams params = menuCard.getLayoutParams();
+        bubbleView.animate().cancel();
+        bubbleView.setAlpha(0f);
+        bubbleView.setVisibility(View.VISIBLE);
+        morphBubbleIcon.setAlpha(0f);
+
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        menuAnimator = animator;
+        animator.setDuration(250); // Dipercepat
+        animator.setInterpolator(new android.view.animation.AccelerateInterpolator());
+
+        final float cornerStart = 24 * density;
+        final float cornerTarget = finalSize / 2f;
+
+        animator.addUpdateListener(anim -> {
+            float fraction = anim.getAnimatedFraction();
+            
+            params.width = (int) (menuWidth - (menuWidth - finalSize) * fraction);
+            params.height = (int) (menuHeight - (menuHeight - finalSize) * fraction);
+            menuCard.setLayoutParams(params);
+            
+            menuCard.setTranslationX(startX + (targetX - startX) * fraction);
+            menuCard.setTranslationY(startY + (targetY - startY) * fraction);
+            
+            menuCard.setRadius(cornerStart + ((cornerTarget - cornerStart) * fraction));
+            menuCard.setCardElevation((8 * density) - ((4 * density) * fraction)); // 8dp ke 4dp
+            
+            // Fast cross-fade reversed
+            if (fraction < 0.5f) {
+                if (isGeminiChatVisible) geminiChatContent.setAlpha(1f - (fraction * 2f));
+                else if (isScaleVisible) scaleContent.setAlpha(1f - (fraction * 2f));
+                else if (isAutoVisible) autoContent.setAlpha(1f - (fraction * 2f));
+                else morphMenuContent.setAlpha(1f - (fraction * 2f));
+                morphBubbleIcon.setAlpha(0f);
+            } else {
+                if (isGeminiChatVisible) geminiChatContent.setAlpha(0f);
+                else if (isScaleVisible) scaleContent.setAlpha(0f);
+                else if (isAutoVisible) autoContent.setAlpha(0f);
+                else morphMenuContent.setAlpha(0f);
+                bubbleView.setAlpha((fraction - 0.5f) * 2f);
+                morphBubbleIcon.setAlpha(0f);
+            }
+        });
+
+        animator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (suppressMenuAnimatorEnd) return;
+                // Sembunyikan menu persis saat bubble asli muncul agar tidak blink
+                menuContainerView.setVisibility(View.GONE);
+                bubbleView.setVisibility(View.VISIBLE);
+                bubbleView.setAlpha(1f);
+                currentGeminiKeyboardLift = 0;
+                if (stopAfterMenuClose) {
+                    stopAfterMenuClose = false;
+                    stopSelf();
+                    return;
+                }
+                showBubblePresencePulse(false);
+                isMenuAnimating = false;
+                if (menuAnimator == animation) {
+                    menuAnimator = null;
+                }
+            }
+        });
+
+        animator.start();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        try {
+            unregisterReceiver(webViewTextReceiver);
+        } catch (Exception ignored) {
+        }
+        if (pendingWebViewTimeout != null) {
+            mainHandler.removeCallbacks(pendingWebViewTimeout);
+            pendingWebViewTimeout = null;
+        }
+        stopAutoLoginLoop();
+        if (menuAnimator != null) {
+            menuAnimator.cancel();
+            menuAnimator = null;
+        }
+        cancelBubblePresencePulse();
+        hideDiscardZone();
+        if (keyboardLayoutListener != null && menuContainerView != null) {
+            try {
+                ViewTreeObserver observer = menuContainerView.getViewTreeObserver();
+                if (observer.isAlive()) {
+                    observer.removeOnGlobalLayoutListener(keyboardLayoutListener);
+                }
+            } catch (Exception ignored) {
+            }
+            keyboardLayoutListener = null;
+        }
+        if (bubbleView != null && bubbleView.getWindowToken() != null) {
+            windowManager.removeView(bubbleView);
+        }
+        if (discardZoneView != null && discardZoneView.getWindowToken() != null) {
+            windowManager.removeView(discardZoneView);
+        }
+        if (menuContainerView != null && menuContainerView.getWindowToken() != null) {
+            windowManager.removeView(menuContainerView);
+        }
+    }
+}

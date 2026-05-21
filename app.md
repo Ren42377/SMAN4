@@ -4,7 +4,13 @@ File ini dipakai untuk mencatat fitur, perilaku, dan struktur penting yang sudah
 
 ## Aturan Build & Sinkronisasi
 
-- Build menggunakan command ./gradlew assembleDebug --build-cache
+- Build menggunakan command bash ./gradlew assembleDebug --build-cache
+- Install ulang APK debug menggunakan `adb install -r /storage/emulated/0/AndroidIDEProjects/SMAN4/app/build/outputs/apk/debug/app-debug.apk`
+- Karena HP memakai multi-user, install APK ke user utama dengan `adb install --user 0 /storage/emulated/0/AndroidIDEProjects/SMAN4/app/build/outputs/apk/debug/app-debug.apk`
+- Untuk replace di user utama gunakan `adb install --user 0 -r /storage/emulated/0/AndroidIDEProjects/SMAN4/app/build/outputs/apk/debug/app-debug.apk`
+- Jangan uninstall aplikasi dulu saat install ulang, agar data aplikasi tetap aman
+- Buka aplikasi lewat ADB menggunakan `adb shell am start -n id.web.bimasoft.sman4kotabengkuluv55/id.web.bimasoft.sman4kotabengkuluv55.MainActivity`
+- Jangan gunakan `adb shell monkey` untuk membuka aplikasi karena di perangkat ini dapat memicu lock rotate
 
 ## Aturan Catatan
 
@@ -18,14 +24,14 @@ File ini dipakai untuk mencatat fitur, perilaku, dan struktur penting yang sudah
 
 - Project sudah direkonstruksi menjadi Android app bersih dari hasil decompile APK.
 - Source app utama ada di:
-  - `app/src/main/java/com/innerhold/app/MainActivity.java`
-  - `app/src/main/java/com/innerhold/app/WebViewActivity.java`
-  - `app/src/main/java/com/innerhold/app/JSBridge.java`
+  - `app/src/main/java/id/web/bimasoft/sman4kotabengkuluv55/MainActivity.java`
+  - `app/src/main/java/id/web/bimasoft/sman4kotabengkuluv55/WebViewActivity.java`
+  - `app/src/main/java/id/web/bimasoft/sman4kotabengkuluv55/JSBridge.java`
 - Package/app id saat ini:
-  - `namespace`: `com.innerhold.app`
-  - `applicationId`: `com.innerhold.app`
-  - Java package: `com.innerhold.app`
-- Package lama `id.web.bimasoft.sman4kotabengkuluv55` sudah diganti agar app bisa dipasang sebagai clone/varian terpisah.
+  - `namespace`: `id.web.bimasoft.sman4kotabengkuluv55`
+  - `applicationId`: `id.web.bimasoft.sman4kotabengkuluv55`
+  - Java package: `id.web.bimasoft.sman4kotabengkuluv55`
+- Package aplikasi sudah diubah penuh ke `id.web.bimasoft.sman4kotabengkuluv55`, termasuk namespace Gradle, applicationId, Manifest component, Java package, custom view XML, dan action string internal.
 
 ## Dependency
 
@@ -56,6 +62,11 @@ BuildConfig.java
 ```
 
 Keduanya akan dibuat otomatis oleh Android Gradle Plugin saat build.
+
+## BuildConfig
+
+- `BuildConfig` diaktifkan lagi lewat Gradle agar class `id.web.bimasoft.sman4kotabengkuluv55.BuildConfig` dibuat otomatis.
+- Nilai release mengikuti metadata app: `APPLICATION_ID=id.web.bimasoft.sman4kotabengkuluv55`, `BUILD_TYPE=release`, `DEBUG=false`, `VERSION_CODE=1`, dan `VERSION_NAME=1.0`.
 
 ## Resource
 
@@ -152,11 +163,15 @@ Artinya app tidak lagi secara eksplisit memanggil `selesaiTest()` saat user kelu
 - Ditambahkan sistem verifikasi lisensi di awal aplikasi.
 - Alur app baru: Loading → **License Check** → Permission Flow → Main Content.
 - Jika lisensi sudah terverifikasi sebelumnya (cache lokal), layar lisensi dilewati.
+- Device binding lisensi sekarang memakai Google Advertising ID atau GAID, bukan Android ID.
+- Jika GAID tidak tersedia, app memakai fallback install ID lokal berupa UUID acak yang dibuat sekali per install aplikasi.
+- Payload Supabase tetap memakai parameter `p_device_id`, tetapi nilainya sekarang dikirim mentah tanpa prefix seperti `gaid:` atau `install:`.
+- Cache lisensi lokal tidak lagi dikunci memakai Android ID agar tidak ikut berubah saat signing key aplikasi berubah.
 
 ### Cara Kerja
 
 1. User memasukkan license key format `XXXX-XXXX-XXXX-XXXX`.
-2. App mengirim license key + Android ID ke Supabase RPC function `verify_license`.
+2. App mengirim license key + GAID ke Supabase RPC function `verify_license`.
 3. Server mengecek:
    - Key valid & aktif → jika belum ada device terdaftar, daftarkan. Jika sudah, cocokkan.
    - Key invalid / device tidak cocok → tolak.
@@ -165,7 +180,7 @@ Artinya app tidak lagi secara eksplisit memanggil `selesaiTest()` saat user kelu
 ### Anti-Reverse Engineering
 
 - **XOR String Obfuscation**: URL Supabase dan API key disimpan sebagai array int yang di-XOR, direkonstruksi runtime.
-- **AES Encrypted Cache**: Status lisensi lokal dienkripsi AES-128 dengan kunci turunan dari Android ID + salt.
+- **AES Encrypted Cache**: Status lisensi lokal dienkripsi AES-128 dengan seed internal app agar tidak bergantung pada Android ID.
 - **ProGuard/R8**: `minifyEnabled = true` dan `shrinkResources = true` di release build.
 - **Server-side Logic**: Semua validasi di PostgreSQL function (`SECURITY DEFINER`), client hanya panggil 1 RPC endpoint.
 
@@ -182,6 +197,224 @@ Artinya app tidak lagi secara eksplisit memanggil `selesaiTest()` saat user kelu
   - **Hanya Angka**: Menggunakan `inputType="number"`, memastikan keyboard perangkat hanya menampilkan angka (NumPad).
   - **Auto-Formatting**: Menggunakan `TextWatcher` yang secara otomatis menyisipkan karakter hubung (`-`) pada setiap 4 digit angka yang diketik (Format: `XXXX-XXXX-XXXX-XXXX`).
   - **Maksimal 16 Angka**: Otomatis dibatasi oleh `maxLength="19"` (16 angka + 3 strip).
+
+### Perubahan Auto Login WebView
+
+- Fitur auto isi nama dan password sekarang dijalankan otomatis saat halaman awal WebView selesai dimuat
+- Trigger otomatis dijalankan satu kali pada sesi masuk WebView agar tidak berulang di setiap perpindahan halaman
+- Tombol `auto` tidak dihapus dan tetap tersedia untuk dialihfungsikan pada perubahan berikutnya
+- Auto-login otomatis sekarang hanya mengisi field username dan password tanpa menekan tombol login
+
+## Fitur Broadcast Supabase
+
+- App sekarang mengecek broadcast aktif dari Supabase saat halaman utama `MainActivity` tampil
+- Broadcast ditampilkan sebagai popup native jika isi broadcast berbeda dari broadcast terakhir yang pernah ditampilkan di perangkat
+- Broadcast yang sama tidak ditampilkan ulang setelah user menekan tombol `Mengerti`
+- Pengecekan memakai Supabase URL dan anon key yang sudah dipakai oleh sistem lisensi
+
+## Fitur WebView Session Recorder
+
+- WebView sekarang membuat folder sesi otomatis saat `WebViewActivity` dibuka
+- Lokasi output memakai app-specific external storage di `Android/data/id.web.bimasoft.sman4kotabengkuluv55/files/webview_sessions`
+- Recorder menyimpan `session.json`, `latest.html`, `latest_text.txt`, snapshot HTML/JSON, log event user, dan log request resource
+- Aktivitas user yang dicatat mencakup klik, input, change, submit, focus, keydown, dan scroll
+
+## Perbaikan Floating Gemini
+
+- Menu Gemini di floating bubble sekarang otomatis bergeser ke atas saat keyboard muncul agar textbox tetap terlihat ketika user mengetik
+- Pergerakan menu memakai animasi singkat dan akan kembali ke posisi normal saat keyboard ditutup atau user keluar dari menu Gemini
+- Value input disimpan apa adanya sesuai kebutuhan pembuatan clone HTML, termasuk field sensitif jika ada
+- Resource statis seperti CSS, JavaScript, gambar, icon, dan font dicoba disimpan saat bisa diintercept tanpa memblokir WebView
+- Penyimpanan resource dibatasi maksimal 150 MB per sesi, 5 MB per resource, dan 1000 resource agar storage tidak membengkak
+- Fitur ini ditujukan sebagai bahan rekonstruksi halaman dan mode auto berikutnya, bukan jaminan full offline mirror sempurna
+
+## Perubahan WebView dan Notifikasi
+
+- `FLAG_SECURE` di `WebViewActivity` dihapus agar halaman WebView bisa di-screenshot atau screen record
+- Ditambahkan `ExamClientApp` sebagai `Application` untuk memantau lifecycle semua activity aplikasi
+- Saat activity terakhir aplikasi dihancurkan, notifikasi alat bantu dibatalkan dan service floating bubble dihentikan
+- Perubahan ini menjaga notifikasi tetap ada saat berpindah dari WebView ke MainActivity, tetapi hilang saat app benar-benar ditutup
+- Recorder resource WebView tidak lagi mengganti response asli dari `shouldInterceptRequest`
+- Resource statis tetap dicatat dan dicoba disimpan secara async, tetapi WebView sekarang dibiarkan memuat resource lewat pipeline aslinya
+- WebView diberi setting kompatibilitas browser tambahan: mixed content allowed, database storage, JS window open, media tanpa gesture, dan cache default
+- Recorder DOM memakai `MutationObserver` agar elemen yang muncul belakangan setelah AJAX/render dinamis ikut memicu snapshot
+
+## Perubahan Prompt Gemini
+
+- Instruksi yang membatasi Gemini agar hanya menjawab pertanyaan dari WebView dihapus
+- Gemini sekarang boleh menjawab pertanyaan di luar konteks WebView
+- Tool `/foto` dan `/scale` tetap tersedia, tetapi hanya diarahkan dipakai jika pertanyaan user memang membutuhkan konteks WebView dan teks WebView tidak cukup
+- Tool `/scale` dikembalikan ke model lama berbasis step 0-75
+- Gemini sekarang diarahkan memakai `/scale default`, `/scale max`, atau `/scale <0-75>`
+- Slider Scale kembali kontinu dari default 0 sampai maksimal 75, lalu WebView dihitung sebagai `100 - step`
+- Instruksi tool Gemini dibuat bertahap agar setelah menerima gambar, Gemini tidak terus meminta `/foto` atau `/scale` berulang
+- **Proxy Request Tunggal**: Ketika recorder menyala, recorder bertindak sebagai proxy request yang menyalin \Cookie\ dan \User-Agent\ asli WebView.
+
+## Fitur Mode Simulasi Offline
+
+- Menambahkan toggle **Mode Simulasi Offline** di halaman Pengaturan
+- Saat aktif, tombol Masuk di halaman utama membuka file simulasi lokal (`file:///android_asset/offline/simulasi.html`) alih-alih URL CBT online
+- Badge chip oranye **✈ Mode Simulasi Offline** muncul di bawah tombol Masuk saat mode aktif
+- File simulasi dikemas di `app/src/main/assets/offline/simulasi.html` berdasarkan snapshot `offline_sesi_1/standalone.html`
+- Session Recorder tidak dijalankan saat membuka URL `file://`
+- WebView dikonfigurasi dengan `allowFileAccessFromFileURLs` dan `allowUniversalAccessFromFileURLs` agar resource dalam HTML bisa dimuat
+- Floating bubble tools tetap aktif dan bekerja normal saat mode simulasi offline digunakan
+ ke default otomatis
+- Pesan limit tool lama diganti agar tidak menampilkan error `Gemini terlalu sering meminta tool`
+- Input Gemini dibuat satu baris dengan tombol keyboard Send/Enter untuk langsung mengirim prompt
+- Saat input Gemini fokus dan keyboard muncul, area chat discroll ke bawah agar textbox tetap terlihat
+
+## Perubahan Auto Update
+
+- Popup update sekarang mengecek izin pasang aplikasi dari sumber tidak dikenal sebelum download dimulai
+- Jika izin belum diberikan, popup update menampilkan tombol untuk membuka halaman izin pasang aplikasi
+- Setelah user kembali dari halaman izin, app mengecek ulang izin dan download otomatis dimulai jika izin sudah diberikan
+- Popup update memakai animasi pulse saat proses izin/download berlangsung
+- Download update tidak dijalankan saat izin install belum tersedia
+- Setelah APK update selesai didownload, file APK pending install disimpan di memori activity
+- Installer update sekarang dibuka lewat Activity Result agar app langsung tahu saat installer ditutup atau dibatalkan
+- Jika installer ditutup atau dibatalkan, app otomatis membuka installer update lagi selama APK pending install masih ada
+- Animasi popup update diperjelas dengan pulse ring dan icon panah yang bergerak
+- Desain popup update dipindahkan ke layout custom `dialog_update.xml` agar tidak terlihat seperti dialog Android bawaan
+- Teks popup update dirapikan agar status izin, download, dan installer lebih mudah dipahami
+- Area animasi icon update diperbesar dan clipping dimatikan agar efek circle pulse tidak terlihat terpotong frame kotak
+
+### Setup Tabel Broadcast Supabase
+
+Jalankan SQL berikut di Supabase SQL Editor untuk membuat tabel broadcast:
+
+```sql
+CREATE TABLE broadcasts (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title TEXT DEFAULT 'Broadcast' NOT NULL,
+  message TEXT NOT NULL,
+  active BOOLEAN DEFAULT true NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+ALTER TABLE broadcasts ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow anon read active broadcasts"
+ON broadcasts
+FOR SELECT
+TO anon
+USING (active = true);
+```
+
+Contoh menambahkan broadcast baru:
+
+```sql
+INSERT INTO broadcasts (title, message, active)
+VALUES ('Informasi', 'Ujian dimulai pukul 08.00, pastikan koneksi internet stabil', true);
+```
+
+Jika ingin mengganti broadcast, update `message` dan `updated_at`, atau buat row baru dengan `active = true`
+
+## Fitur Auto Update Supabase
+
+- App sekarang mengecek versi terbaru dari Supabase saat halaman utama `MainActivity` tampil
+- Jika `version_name` di Supabase sama dengan versi app yang terpasang, app tidak menampilkan popup, tidak download, dan tidak install
+- Jika `version_name` berbeda, app menampilkan popup progress download, mengunduh APK dari `apk_url`, lalu membuka installer Android otomatis setelah download selesai
+- Karena batasan Android normal, proses install tetap melewati layar konfirmasi installer sistem
+- APK update disimpan sementara di folder external files khusus `updates/` dan dibagikan ke installer lewat `FileProvider`
+
+### Setup Tabel Auto Update Supabase
+
+Jalankan SQL berikut di Supabase SQL Editor:
+
+```sql
+CREATE TABLE app_updates (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  version_name TEXT NOT NULL,
+  version_code INTEGER DEFAULT 1 NOT NULL,
+  apk_url TEXT NOT NULL,
+  changelog TEXT,
+  active BOOLEAN DEFAULT true NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+ALTER TABLE app_updates ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow anon read active app updates"
+ON app_updates
+FOR SELECT
+TO anon
+USING (active = true);
+```
+
+Contoh menambahkan update baru:
+
+```sql
+INSERT INTO app_updates (version_name, version_code, apk_url, changelog, active)
+VALUES ('1.1', 2, 'https://domain-kamu.com/app-debug.apk', '**Perubahan:**\n- Perbaikan bug\n- Tampilan lebih rapi', true);
+```
+
+Saat rilis APK baru, naikkan `updateVersionName` di `app/src/main/assets/update-version.properties`, upload APK, lalu update `app_updates.version_name`, `app_updates.apk_url`, dan `updated_at`
+
+## Fitur Gemini Tool Execution
+
+- Gemini sekarang bisa meminta app menjalankan tool dengan command khusus dari respons AI
+- Command yang didukung:
+  - `/foto` untuk mengambil gambar WebView saat ini dan mengirimkannya kembali ke Gemini sebagai input gambar
+  - `/scale default` untuk mengembalikan scale ke step 0, mengambil gambar baru, lalu mengirimkannya kembali ke Gemini
+  - `/scale <0-75>` untuk mengubah step scale, mengambil gambar baru, lalu mengirimkannya kembali ke Gemini
+  - `/scale max` untuk mengubah scale ke step maksimal 75, mengambil gambar baru, lalu mengirimkannya kembali ke Gemini
+- Command tool tidak ditampilkan sebagai jawaban akhir ke user, app langsung mengeksekusi tool lalu meminta Gemini menjawab ulang
+- Jika konteks teks tidak jelas, Gemini diarahkan untuk mengirim `/foto` saja tanpa kata lain
+- Jika gambar masih tidak jelas, Gemini diarahkan untuk mengirim `/scale default`, `/scale max`, atau `/scale <0-75>` saja tanpa kata lain
+- Gambar WebView disimpan sementara di memori proses sebagai JPEG dan dikirim ke Gemini sebagai `inline_data`, bukan disimpan permanen ke storage
+- Limit tool otomatis dibatasi maksimal 3 kali per pertanyaan agar tidak looping terus
+
+## Pembaruan Settings, Broadcast, dan License Input
+
+- Halaman pengaturan mengganti label `Gemini Key Lokal` menjadi `Gemini Key`
+- Hint Gemini key tidak lagi menyebut key default atau key Supabase
+- Teks deskripsi atas halaman pengaturan dihapus
+- Kata `NIS` di label dan hint auto username dihapus
+- Pengaturan sekarang otomatis disimpan saat user meninggalkan input box
+- Saat user mengetuk area kosong di halaman pengaturan, cursor input dihilangkan, keyboard ditutup, dan perubahan disimpan
+- Broadcast popup sekarang mendukung newline dan teks tebal dengan format `**teks**`
+- Isi broadcast panjang sekarang bisa discroll di dalam popup
+- Tombol `Mengerti` di broadcast tetap terlihat normal, tetapi harus ditahan untuk menutup popup agar informasi tidak tertutup karena sekali tap
+- Link di broadcast dan changelog update otomatis dibuat biru dan bisa dibuka di browser
+- Popup update sekarang mengambil field `changelog` dari Supabase dan menampilkannya di dalam area scroll dengan dukungan newline, bold, dan link
+- Input license key sekarang bisa diverifikasi lewat tombol enter/done di keyboard, lalu keyboard ditutup
+- Deskripsi izin notifikasi diperbarui agar menjelaskan bahwa alat bantu diakses melalui notifikasi
+
+## Pembaruan Floating Tools dan Tutorial Main
+
+- Saat panel Gemini di floating bubble ditutup dari area luar, menu langsung tertutup tanpa kembali ke menu utama
+- Jika floating bubble dibuka lagi setelah panel Gemini ditutup, panel Gemini langsung tampil kembali
+- Untuk kembali ke menu utama dari panel Gemini, user harus menekan tombol back di panel Gemini
+- Floating menu sekarang menampilkan tutorial pertama kali saat user membuka float bubble, berisi ringkasan Salin, Scale, Auto, Gemini, dan tombol tutup
+- Panel Gemini sekarang menampilkan tutorial pertama kali saat dibuka, berisi cara kirim prompt, konteks WebView, tool `/foto`, tool `/scale <0-75>`, dan tombol back
+- Floating bubble sekarang memberi vibrasi ringan saat muncul atau di-reset dari notifikasi
+- Notifikasi alat bantu sekarang dibuat saat user sudah masuk halaman utama aplikasi, bukan saat WebView dibuka
+- Halaman utama menampilkan tutorial satu kali untuk menunjukkan lokasi pengaturan dan memberi tahu akses alat lewat notifikasi
+- Tutorial halaman utama diganti dari alert biasa menjadi overlay fullscreen yang menggelapkan area lain dan menyorot tombol pengaturan dengan ring animasi
+- Tutorial highlight diperbarui menjadi dua langkah: pertama menyorot tombol pengaturan, lalu setelah layar diketuk berpindah animasi ke area notifikasi di bagian atas layar
+- Overlay tutorial sekarang digambar langsung di atas decor window dengan background gelap dan hint text pada setiap langkah
+- Highlight langkah notifikasi sekarang berbentuk bar rounded-rect sepanjang area notification bar, bukan lingkaran
+- Vibrasi floating bubble diperkuat dengan fallback haptic feedback dan `VibratorManager` untuk Android baru
+- Judul popup broadcast sekarang selalu ditampilkan sebagai `Notification`
+- Tombol WhatsApp dipindahkan ke popup broadcast di bawah kiri isi broadcast, bukan di halaman utama
+- Icon WhatsApp sekarang memakai satu resource `drawable/whatsapp.xml` berwarna hijau
+- Tombol WhatsApp dan tombol `Mengerti` pada popup broadcast sekarang berada di action row yang sama
+- Isi teks broadcast diberi padding horizontal agar margin kembali rapi seperti dialog standar
+- Popup broadcast diganti menjadi custom dialog modern dengan card rounded, header icon, subtitle, spacing rapi, dan animasi masuk
+- Warna popup broadcast disamakan dengan nuansa gelap halaman pengaturan, termasuk teks terang dan aksen ungu lembut
+- Dim background popup broadcast dikurangi agar layar belakang tidak terlihat seperti dihitamkan total
+- Warna card tutorial disamakan dengan nuansa gelap halaman pengaturan dan overlay tutorial dibuat tidak terlalu pekat
+- Tutorial pengaturan/notifikasi tidak muncul sebelum update check dan broadcast selesai
+- Jika ada broadcast, tutorial baru muncul setelah user menekan `Mengerti`
+- Overlay tutorial diberi animasi masuk dan keluar berupa fade serta scale halus
+- Notifikasi alat bantu tidak lagi dibatalkan saat keluar dari WebView
+- Aksi `Tutup` di notifikasi alat bantu dihapus agar notifikasi hanya hilang saat aplikasi ditutup
+- Channel notifikasi alat bantu diganti ke channel importance high agar tampil sebagai notifikasi penting
+- `CleanupService` sekarang dimulai dari MainActivity agar notifikasi alat bantu dibersihkan saat task aplikasi ditutup
+- Channel notifikasi alat bantu diturunkan ke importance default dengan channel id baru `tools_channel_normal` agar tidak muncul sebagai spanduk
 
 ### Setup Supabase (Reference Kode)
 
@@ -272,8 +505,8 @@ GRANT EXECUTE ON FUNCTION verify_license(TEXT, TEXT) TO anon;
 - Setiap pertanyaan akan meminta teks halaman WebView terbaru melalui broadcast internal:
 
 ```text
-com.innerhold.app.ACTION_GET_WEBVIEW_TEXT
-com.innerhold.app.ACTION_WEBVIEW_TEXT_RESULT
+id.web.bimasoft.sman4kotabengkuluv55.ACTION_GET_WEBVIEW_TEXT
+id.web.bimasoft.sman4kotabengkuluv55.ACTION_WEBVIEW_TEXT_RESULT
 extra: webview_text
 ```
 
@@ -376,7 +609,7 @@ extra: webview_text
 - Saat Auto dinyalakan, `FloatingBubbleService` menjalankan loop ringan setiap `1500ms` dan mengirim broadcast:
 
 ```text
-com.innerhold.app.ACTION_RUN_AUTO_LOGIN
+id.web.bimasoft.sman4kotabengkuluv55.ACTION_RUN_AUTO_LOGIN
 ```
 
 - `WebViewActivity` menerima broadcast tersebut, mengambil data login lokal dari `AppSettings`, lalu menjalankan JavaScript autofill via `evaluateJavascript`.
@@ -387,7 +620,7 @@ com.innerhold.app.ACTION_RUN_AUTO_LOGIN
 - Result Auto dikirim balik lewat broadcast:
 
 ```text
-com.innerhold.app.ACTION_AUTO_LOGIN_RESULT
+id.web.bimasoft.sman4kotabengkuluv55.ACTION_AUTO_LOGIN_RESULT
 extra: auto_login_status
 ```
 
@@ -539,3 +772,78 @@ GRANT EXECUTE ON FUNCTION get_gemini_config(TEXT, TEXT) TO anon;
 
 - Field **Auto Password** di halaman pengaturan tidak lagi disembunyikan sebagai bullet
 - Password auto login kini tampil sebagai teks biasa agar mudah dicek dan diedit
+
+## Perbaikan Tutorial Floating Bubble
+
+- Menambahkan elevation pada `TutorialHighlightView` agar layar tutorial tampil di atas layer bubble menu dan tidak tertutup
+- Perbaikan ini mencegah tutorial tersembunyi di belakang layer kartu bubble yang memiliki animasi elevation
+- Menambahkan langkah ketiga (step tambahan) pada tutorial Gemini AI untuk menyorot ikon *Send*
+- Langkah tambahan tersebut menjelaskan bahwa mengetuk tombol *Send* 3x dengan cepat saat kotak kosong akan otomatis mengambil konteks teks halaman dan mengirimkannya ke AI
+## Pembaruan UI, Tutorial, dan Tema Adaptif
+- Menambahkan layar permintaan izin Installer (Install Unknown Apps) pada saat startup (setelah notifikasi) yang dilengkapi dengan animasi *floating*.
+- Memperbarui dialog Broadcast: mengubah judul menjadi "Pemberitahuan", menghapus sub-judul "Informasi terbaru", serta menambahkan animasi dering (bouncy) pada ikon lonceng.
+- Memperbarui teks tutorial di halaman utama untuk memperjelas fungsi ikon pengaturan (layanan penghubung Gemini, fitur auto isi data masuk).
+- Mengubah mekanisme navigasi tutorial (TutorialHighlightView) sehingga pengguna kini diwajibkan untuk mengetuk kotak/popup tutorial untuk melanjutkan, bukan lagi di sembarang area layar.
+- Memperbarui panduan *floating menu*: memecah langkah tutorial menjadi penjelasan individual untuk tombol Salin, Auto, Scale, dan Gemini.
+- Menghapus deskripsi "Fitur Gemini" yang panjang dari tutorial Gemini, diganti dengan penjelasan padat tentang fungsi input dan pengiriman (termasuk fitur klik 3x secara langsung).
+- Menambahkan langkah tutorial khusus untuk menjelaskan fitur Scale saat panel Scale DPI pertama kali dibuka.
+- Menerapkan *Adaptive Theming* (Light/Dark Mode) secara global. Menghapus *hardcoded hex colors* dari layout (pengaturan, dialog, dll.) dan memindahkannya ke referensi @color/ di colors.xml dan  alues-night/colors.xml agar teks selalu terbaca di tema gelap maupun terang.
+
+## Pembaruan Teks Petunjuk Tutorial
+- Mengubah petunjuk langkah tutorial (hint) dari "Ketuk untuk lanjut" menjadi "Ketuk popup untuk lanjut" agar pengguna lebih jelas bahwa interaksi klik harus dilakukan pada area card/popup tutorial saja
+
+## Perbaikan Crash Tema Terang
+- Memperbaiki crash saat aplikasi dibuka dalam mode tema terang
+- Penyebabnya adalah `android:statusBarColor` memakai referensi theme attribute `?attr/colorPrimaryVariant`, lalu pada perangkat ini resource color juga masih dibaca sebagai reference saat theme diterapkan
+- Nilai status bar theme light dan dark diganti memakai warna hex literal agar aplikasi bisa start normal
+- Semua item warna utama di `Theme.ExamClient` juga dibuat memakai hex literal untuk menghindari crash `Can't convert value to color` dari ROM perangkat saat menerapkan theme
+- Warna penting di `activity_main.xml` yang dipakai saat startup juga diganti ke hex literal karena resource color pada TextView dapat memicu `Can't convert to ComplexColor` di mode terang pada perangkat ini
+
+## Perbaikan Tema Terang Lanjutan
+- Box input aktivasi lisensi dibuat lebih kontras di tema terang dan tetap punya style khusus untuk tema gelap
+- Popup broadcast sekarang menerapkan warna light atau dark secara runtime, judulnya memakai title dari Supabase, dan tombol WhatsApp diarahkan ke `6285668269648`
+- Popup tutorial menu utama sekarang mengikuti tema terang atau gelap
+- Halaman pengaturan menerapkan warna teks, input, icon, dan kartu prompt secara runtime agar tetap terbaca di tema terang
+- Popup tutorial floating menu dibuat putih, hint selesai diganti menjadi `Ketuk popup untuk selesai`, dan transisi highlight kotak diperbaiki agar tidak berubah menjadi bulat saat berpindah langkah
+
+## Perbaikan Popup Installer dan Versi Update
+- Layar izin installer dan dialog update sekarang menerapkan warna light atau dark secara runtime agar tidak tetap hitam di tema terang
+- Logika update sempat dipisahkan dari `PackageInfo.versionName` agar versi update internal tidak perlu mengikuti metadata Android
+- Versi update internal kemudian dipindahkan ke file assets agar `UpdateChecker` bisa membacanya langsung saat aplikasi berjalan
+
+## Pemisahan File Versi Update
+- Versi update internal sempat dipindahkan ke `app/update-version.properties`
+- Mekanisme ini diganti lagi menjadi pembacaan langsung dari assets agar `app/build.gradle` tidak perlu memuat logika versi update
+- Nilai versi update internal dinaikkan menjadi `1.1`
+
+## Pembaruan Pembacaan Versi Update
+- Versi update internal dipindahkan lagi ke `app/src/main/assets/update-version.properties` agar dibaca langsung oleh `UpdateChecker` saat aplikasi berjalan
+- `app/build.gradle` tidak lagi membaca atau menyimpan versi update internal, sehingga metadata Android tetap memakai `versionName 1.0`
+- Update checker tetap membandingkan `app_updates.version_name` dari Supabase dengan nilai `updateVersionName` di file assets
+
+## Pembaruan Simulasi Offline Dinamis
+- Menambahkan halaman **Atur Simulasi Offline** dari pengaturan untuk mengubah username, nama lengkap, mata pelajaran, judul ujian, durasi, jumlah soal, teks soal, dan pilihan A sampai E
+- Konfigurasi simulasi offline disimpan sebagai JSON lokal di `SharedPreferences`
+- `simulasi.html` tetap dipakai sebagai template tampilan dan tombol, lalu konten soal dan identitas diganti dari konfigurasi lokal saat halaman dibuka
+- Jumlah soal di halaman ujian dan modal **DAFTAR SOAL** sekarang mengikuti jumlah yang diatur user, dengan batas 1 sampai 100 soal
+- Mode simulasi offline tetap tanpa kunci jawaban, skor, hasil review, atau mode latihan
+- Detail halaman konfirmasi simulasi offline sekarang ikut konfigurasi lokal, termasuk kode mapel, nama test, subtest, tanggal, waktu, durasi test, jumlah soal, status, username, dan nama lengkap
+- Form login simulasi offline tidak lagi otomatis diisi dari konfigurasi username
+- Default detail test simulasi offline diubah menjadi kode mapel `SIMULASI-UJIAN`, nama test `Simulasi ujian`, subtest `SIMULASI UJIAN`, tanggal `0000-00-00`, waktu `00:00`, dan durasi `0 MENIT` saat field terkait kosong
+- Template HTML simulasi offline dibersihkan dari identitas contoh lama agar nama default kembali ke `Nama Siswa` dan username default tetap `siswa01`
+- Editor simulasi offline sekarang menyimpan field kosong tetap kosong, lalu halaman simulasi memakai nilai default hanya saat config efektif dibaca oleh WebView
+- Editor simulasi offline menghapus input mata pelajaran, input status, tombol terapkan jumlah soal, tombol tambah soal, dan tombol reset contoh
+- Input jumlah soal sekarang mengubah daftar soal secara langsung saat diketik, dengan pesan merah di bawah input untuk nilai kurang dari 1 atau lebih dari 100
+- Status simulasi offline ditetapkan otomatis menjadi `AKTIF`
+- Pesan validasi jumlah soal dipindahkan tepat di bawah input jumlah soal
+- Resize jumlah soal di editor simulasi offline dioptimalkan agar hanya menambah atau menghapus kartu soal dari belakang, bukan merender ulang semua kartu
+- Tombol hapus pada kartu soal diganti menjadi ikon sampah di pojok kanan atas kartu
+- Soal dan pilihan bawaan di editor dibuat kosong, sedangkan halaman simulasi tetap memakai teks default saat field soal atau pilihan dibiarkan kosong
+- Editor soal simulasi offline diubah menjadi satu kartu soal aktif dengan navigasi sebelumnya dan selanjutnya agar jumlah soal besar tidak membuat banyak `EditText` aktif sekaligus
+- Gambar profil contoh berinisial `BA` di halaman simulasi offline dihapus agar tidak muncul saat tampilan diperbesar
+- Menu pengaturan simulasi offline digabung menjadi satu baris `Simulasi Ujian` dengan switch Material dan ikon buka halaman editor
+- Judul halaman editor simulasi offline diganti menjadi `Simulasi Ujian`
+- Switch Material simulasi offline dipaksa tanpa teks ON/OFF internal agar tidak crash saat halaman pengaturan diukur di perangkat
+- Switch simulasi offline diganti menjadi komponen custom bergaya Material agar tetap terlihat jelas dan stabil di perangkat
+- Login simulasi offline kini memakai animasi toast seperti CBT asli: loading, dismiss, lalu toast sukses `Login Berhasil` dengan animasi bounce Toastify
+- Toast login simulasi offline dibatasi hanya satu yang aktif dan klik login dikunci agar animasi tidak muncul dobel

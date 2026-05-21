@@ -1,0 +1,51 @@
+/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/res/values-night/colors.xml:4: Error: The color "black" in values-night has no declaration in the base values folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
+    <color name="black">#FF000000</color>
+           ~~~~~~~~~~~~
+/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/res/values-night/colors.xml:5: Error: The color "white" in values-night has no declaration in the base values folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
+    <color name="white">#FFFFFFFF</color>
+           ~~~~~~~~~~~~
+/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/res/values-night/colors.xml:6: Error: The color "purple_200" in values-night has no declaration in the base values folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
+    <color name="purple_200">#FFBB86FC</color>
+           ~~~~~~~~~~~~~~~~~
+/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/res/values-night/colors.xml:7: Error: The color "purple_500" in values-night has no declaration in the base values folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
+    <color name="purple_500">#FF6200EE</color>
+           ~~~~~~~~~~~~~~~~~
+/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/res/values-night/colors.xml:8: Error: The color "purple_700" in values-night has no declaration in the base values folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
+    <color name="purple_700">#FF3700B3</color>
+           ~~~~~~~~~~~~~~~~~
+/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/res/values-night/colors.xml:9: Error: The color "teal_200" in values-night has no declaration in the base values folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
+    <color name="teal_200">#FF03DAC5</color>
+           ~~~~~~~~~~~~~~~
+/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/res/values-night/colors.xml:10: Error: The color "teal_700" in values-night has no declaration in the base values folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
+    <color name="teal_700">#FF018786</color>
+           ~~~~~~~~~~~~~~~
+/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/res/values-night/colors.xml:11: Error: The color "license_error_red" in values-night has no declaration in the base values folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
+    <color name="license_error_red">#FFD32F2F</color>
+           ~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "MissingDefaultResource":
+   If a resource is only defined in folders with qualifiers like -land or -en,
+   and there is no default declaration in the base folder (layout or values
+   etc), then the app will crash if that resource is accessed on a device
+   where the device is in a configuration missing the given qualifier.
+
+   As a special case, drawables do not have to be specified in the base
+   folder; if there is a match in a density folder (such as drawable-mdpi)
+   that image will be used and scaled. Note however that if you  only specify
+   a drawable in a folder like drawable-en-hdpi, the app will crash in
+   non-English locales.
+
+   There may be scenarios where you have a resource, such as a -fr drawable,
+   which is only referenced from some other resource with the same qualifiers
+   (such as a -fr style), which itself has safe fallbacks. However, this still
+   makes it possible for somebody to accidentally reference the drawable and
+   crash, so it is safer to create a default fallback in the base folder.
+   Alternatively, you can suppress the issue by adding
+   tools:ignore="MissingDefaultResource" on the element.
+
+   (This scenario frequently happens with string translations, where you might
+   delete code and the corresponding resources, but forget to delete a
+   translation. There is a dedicated issue id for that scenario, with the id
+   ExtraTranslation.)
+
+8 errors

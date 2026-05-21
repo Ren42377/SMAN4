@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive colors (dark mode values) -->
+    <color name="settings_bg">#FF131313</color>
+    <color name="settings_card_bg">#FF1C1B1B</color>
+    <color name="settings_text_primary">#FFE5E2E1</color>
+    <color name="settings_text_secondary">#FFC9C4D3</color>
+    <color name="settings_text_hint">#99C9C4D3</color>
+    <color name="settings_input_bg">#FF1C1B1B</color>
+    <color name="settings_input_stroke">#FF484551</color>
+    <color name="settings_icon_tint">#FFC9BFFF</color>
+    <color name="settings_icon_bg">#FF2B2634</color>
+    <color name="broadcast_bg">#FF1C1B1B</color>
+    <color name="broadcast_stroke">#FF484551</color>
+    <color name="broadcast_icon_bg">#FF2B2634</color>
+    <color name="broadcast_icon_stroke">#FF6B607A</color>
+    <color name="broadcast_text_primary">#FFE5E2E1</color>
+    <color name="broadcast_text_secondary">#99C9C4D3</color>
+    <color name="broadcast_text_link">#FF7CB7FF</color>
+    <color name="broadcast_ok_bg">#FFC9BFFF</color>
+    <color name="broadcast_ok_text">#FF19171D</color>
+    <color name="broadcast_wa_bg">#FF1E3A2B</color>
+    <color name="broadcast_wa_stroke">#FF2E6B47</color>
+    <color name="license_input_bg">#33FFFFFF</color>
+    <color name="license_input_stroke">#44FFFFFF</color>
+    <color name="license_input_text">#FFFFFFFF</color>
+    <color name="license_input_hint">#88FFFFFF</color>
+</resources>

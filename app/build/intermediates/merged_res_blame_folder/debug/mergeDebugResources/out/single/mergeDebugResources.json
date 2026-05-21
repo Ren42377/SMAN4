@@ -1,0 +1,338 @@
+[
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_seekbar_scale_thumb.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/seekbar_scale_thumb.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_settings.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_settings.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-xxxhdpi_ic_launcher_foreground.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xxxhdpi/ic_launcher_foreground.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_layout_main_actionbar.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/layout_main_actionbar.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_bubble_dim_spot.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_bubble_dim_spot.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/xml_backup_rules.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/xml/backup_rules.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_delete.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_delete.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-mdpi_ic_launcher.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-mdpi/ic_launcher.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-xxxhdpi_ic_launcher_round.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xxxhdpi/ic_launcher_round.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_broadcast_dialog.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_broadcast_dialog.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_activity_main.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/activity_main.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_offline_badge.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_offline_badge.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/raw_scale.mp4.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/raw/scale.mp4"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_reset.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_reset.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/raw_gemini_answer.mp4.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/raw/gemini_answer.mp4"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_dialog_broadcast.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/dialog_broadcast.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_settings_prompt_card.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_settings_prompt_card.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_bell.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_bell.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/raw_gemini.mp4.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/raw/gemini.mp4"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-xhdpi_ic_launcher_foreground.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xhdpi/ic_launcher_foreground.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_dialog_update.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/dialog_update.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_settings_ai_icon.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_settings_ai_icon.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_tool_settings.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_tool_settings.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_tool_auto.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_tool_auto.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-mdpi_ic_launcher_round.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-mdpi/ic_launcher_round.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_seekbar_scale_progress.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/seekbar_scale_progress.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_send_filled.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_send_filled.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable-night_bg_license_input.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable-night/bg_license_input.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-hdpi_ic_launcher.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-hdpi/ic_launcher.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_layout_floating_menu.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/layout_floating_menu.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_tool_scale.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_tool_scale.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_whatsapp.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/whatsapp.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-xxhdpi_ic_launcher_round.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xxhdpi/ic_launcher_round.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_update_download.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_update_download.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_install.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_install.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-mdpi_ic_launcher_foreground.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-mdpi/ic_launcher_foreground.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/xml_file_paths.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/xml/file_paths.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/raw_copy.mp4.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/raw/copy.mp4"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_update_pulse_ring.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_update_pulse_ring.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_update_permission_button.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_update_permission_button.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_tool_copy.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_tool_copy.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_arrow_back.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_arrow_back.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_settings_save_button.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_settings_save_button.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_activity_web_view.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/activity_web_view.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_main_settings_button.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_main_settings_button.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_open_in_new.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_open_in_new.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_broadcast_icon.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_broadcast_icon.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_progress_update.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/progress_update.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable-anydpi-v24_ic_launcher_foreground.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable-anydpi-v24/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_auto_pause.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_auto_pause.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_update_icon_shell.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_update_icon_shell.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-xxxhdpi_ic_launcher.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xxxhdpi/ic_launcher.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_activity_offline_simulation.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/activity_offline_simulation.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-xxhdpi_ic_launcher_foreground.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xxhdpi/ic_launcher_foreground.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_update_dialog.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_update_dialog.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_shield.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_shield.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_overlay.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_overlay.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_settings_input.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_settings_input.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_macos_red_dot.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_macos_red_dot.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_tutwuri.png.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/tutwuri.png"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/xml_data_extraction_rules.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/xml/data_extraction_rules.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-hdpi_ic_launcher_round.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-hdpi/ic_launcher_round.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable-v24_tutwuri.png.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable-v24/tutwuri.png"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_broadcast_bell.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_broadcast_bell.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_license_input.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_license_input.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-hdpi_ic_launcher_foreground.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-hdpi/ic_launcher_foreground.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_activity_settings.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/activity_settings.xml"
+    },
+    {
+        "merged": "id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_layout_floating_menu.xml.flat",
+        "source": "id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/layout_floating_menu.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_copy.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_copy.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_layout_floating_bubble.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/layout_floating_bubble.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_launcher_background.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_send_outline.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_send_outline.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_installer.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_installer.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_discard_zone_gradient.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_discard_zone_gradient.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_main_settings_pulse_ring.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_main_settings_pulse_ring.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-xhdpi_ic_launcher.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xhdpi/ic_launcher.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_tool_ai.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_tool_ai.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_broadcast_ok.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_broadcast_ok.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_settings_auto_awesome.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_settings_auto_awesome.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-xhdpi_ic_launcher_round.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xhdpi/ic_launcher_round.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_settings_save_bar.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_settings_save_bar.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_broadcast_whatsapp.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_broadcast_whatsapp.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/mipmap-xxhdpi_ic_launcher.webp.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xxhdpi/ic_launcher.webp"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_bubble_presence_ring.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_bubble_presence_ring.xml"
+    }
+]
