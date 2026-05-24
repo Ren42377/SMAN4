@@ -265,6 +265,27 @@ Artinya app tidak lagi secara eksplisit memanggil `selesaiTest()` saat user kelu
 - Input Gemini dibuat satu baris dengan tombol keyboard Send/Enter untuk langsung mengirim prompt
 - Saat input Gemini fokus dan keyboard muncul, area chat discroll ke bawah agar textbox tetap terlihat
 
+## Perbaikan Cleanup Notifikasi
+
+- Cleanup notifikasi aplikasi sekarang memakai `NotificationManager.cancelAll()` melalui `ToolsNotificationHelper.cancelAll`
+- `CleanupService` sekarang tetap sticky, menangani `onTaskRemoved`, membersihkan semua notifikasi aplikasi, menghentikan `FloatingBubbleService`, lalu memanggil `stopSelf()`
+- `FloatingBubbleService` juga menangani `onTaskRemoved` sebagai fallback agar bubble berhenti dan notifikasi status bar ikut hilang saat aplikasi di-dismiss dari recent apps
+- Manifest service diberi `android:stopWithTask="false"` agar callback `onTaskRemoved` tetap bisa dipanggil saat task aplikasi dihapus
+
+## Perbaikan Copy Clipboard
+
+- Fungsi salin teks WebView sekarang memakai helper `copyToClipboard` yang mengecek isi teks dan service clipboard sebelum memanggil `setPrimaryClip`
+- Hasil `evaluateJavascript` sekarang didecode dengan parser JSON agar newline, kutip, Unicode, dan karakter escape tersalin benar di Android 10 sampai 14+
+- Tombol Salin di floating menu sekarang langsung menutup menu dan kembali menjadi floating bubble kecil setelah broadcast salin dikirim
+
+## Perubahan Menu Gemini AI
+
+- Auto-tool tangkap layar dari respons Gemini dihapus, sehingga Gemini tidak lagi bisa memicu `/foto` atau `/scale` sendiri dari jawaban model
+- Command manual `/foto` ditambahkan lewat overlay command yang muncul saat user mengetik `/` di input Gemini
+- Command `/foto` mengirim gambar WebView terbaru beserta prompt user ke Gemini
+- Double-tap cepat pada tombol kirim Gemini sekarang mengambil teks WebView saat itu dan mengirimkannya sebagai prompt
+- Icon tombol kirim Gemini diperbarui dengan tombol biru solid dan icon putih agar lebih jelas saat digunakan
+
 ## Perubahan Auto Update
 
 - Popup update sekarang mengecek izin pasang aplikasi dari sumber tidak dikenal sebelum download dimulai
@@ -848,3 +869,51 @@ GRANT EXECUTE ON FUNCTION get_gemini_config(TEXT, TEXT) TO anon;
 - Switch simulasi offline diganti menjadi komponen custom bergaya Material agar tetap terlihat jelas dan stabil di perangkat
 - Login simulasi offline kini memakai animasi toast seperti CBT asli: loading, dismiss, lalu toast sukses `Login Berhasil` dengan animasi bounce Toastify
 - Toast login simulasi offline dibatasi hanya satu yang aktif dan klik login dikunci agar animasi tidak muncul dobel
+
+## Fitur Auto (Otomatisasi Ujian)
+
+- Implementasi alur otomatisasi ujian yang dipicu melalui tombol Auto di floating bubble
+- Tombol Auto sekarang berfungsi sebagai saklar Play/Pause dengan perubahan ikon dinamis (`play` menjadi `pause` dan sebaliknya)
+- Penambahan validasi halaman ujian secara otomatis sebelum memulai proses scraping
+- Scraping konten soal kini menyertakan URL gambar secara inline di dalam teks soal untuk menjaga konteks (mendukung folder `wp-content/uploads`)
+- Manajemen gambar menggunakan RAM Cache: sistem mendeteksi, mengunduh, dan menyimpan sementara gambar dalam format Base64 di memori sebelum dikirim ke API
+- Integrasi Gemini API dengan system prompt khusus untuk mewajibkan respons dalam format JSON array terstruktur
+- Eksekusi jawaban otomatis ke pilihan ganda di WebView setelah menerima respons dari Gemini
+- Fitur Pause/Cancel yang menghentikan seluruh thread/executor yang berjalan dan membersihkan cache gambar di RAM
+- Penambahan Toast progres untuk memberikan informasi langkah yang sedang dijalankan oleh sistem secara real-time
+
+## Fitur JSON Sendiri (Self JSON Mode)
+
+- Toggle **"Jawab dengan JSON Sendiri"** ditambahkan di halaman Pengaturan
+- Saat toggle aktif:
+  - Tekan Auto → soal + link gambar disalin ke clipboard (tanpa download)
+  - Ikon berubah ke **tempel**, tetap display hingga user memencet lagi
+  - Tekan lagi tombol tempel → jawaban diterapkan dari clipboard otomatis (satu per satu dengan delay 800ms)
+- Saat toggle tidak aktif:
+  - Perilaku normal: mengirim soal ke Gemini API untuk dijawab otomatis
+  - Ikon tetap **pause** (`ic_auto_pause`)
+- System prompt yang ditambahkan pada clipboard:
+  ```
+  Kamu adalah asisten ujian CBT. Jawablah soal-soal pilihan ganda berikut.
+  WAJIB merespons HANYA dalam format JSON array: [{"no": 1, "jawaban": "A"}, ...].
+  Jawaban harus dalam format JSON yang valid dan lengkap.
+  Jika tidak yakin dengan jawaban, tetap jawab dengan JSON array.
+  ```
+
+## Perbaikan Auto Scrape
+
+- Perbaikan selector JavaScript di `runAutoScrape()`:
+  - Mengganti `options` (querySelectorAll) menjadi `optionsList` untuk menghindari conflict nama
+  - Mengganti `.option` selector menjadi `.inneroption` untuk mengambil huruf opsi
+  - Perbaikan ekstraksi teks pilihan menggunakan querySelector('div') untuk mendapatkanteks jawaban
+- Struktur HTML soal CBT memiliki pola:
+  - `<div id="soal-X">` dengan child `<div class="q">` untuk soal dan `<div class="options-group">` untuk opsi
+  - Opsi menggunakan `<span class="inneroption">` untuk huruf (A, B, C, D, E)
+  - Teks jawaban ada di div sibling setelah span option
+
+## Perbaikan Apply Answers Sequential
+
+- Jawaban diterapkan **satu per satu** dengan delay **800ms** antar soal
+- Toast menampilkan progres: "Menjawab soal 1/40", "Menjawab soal 2/40", dst
+- Mode JSON Sendiri: ikon tempel tetap survive saat menu ditutup
+- Reset ikon ke `ic_tool_auto` hanya saat semua jawaban sudah diterapkan atau ada error

@@ -58,4 +58,12 @@ final class ToolsNotificationHelper {
             nm.cancel(TOOLS_NOTIF_ID);
         }
     }
+
+    static void cancelAll(Context context) {
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            nm.cancel(TOOLS_NOTIF_ID);
+            nm.cancelAll();
+        }
+    }
 }

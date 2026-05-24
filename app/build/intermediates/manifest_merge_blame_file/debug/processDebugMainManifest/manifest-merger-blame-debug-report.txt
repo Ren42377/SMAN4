@@ -79,7 +79,7 @@
 37-->[androidx.core:core:1.10.1] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/2fbb2e01f569b38069892c13d70d3852/transformed/core-1.10.1/AndroidManifest.xml:26:22-94
 38
 39    <application
-39-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:26:5-72:19
+39-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:26:5-78:19
 40        android:name="id.web.bimasoft.sman4kotabengkuluv55.ExamClientApp"
 40-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:27:9-38
 41        android:allowBackup="true"
@@ -141,63 +141,67 @@
 70        </activity>
 71
 72        <service
-72-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:60:9-112
+72-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:60:9-63:44
 73            android:name="id.web.bimasoft.sman4kotabengkuluv55.CleanupService"
-73-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:60:18-84
-74            android:exported="false" />
-74-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:60:85-109
-75        <service
-75-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:61:9-119
-76            android:name="id.web.bimasoft.sman4kotabengkuluv55.FloatingBubbleService"
-76-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:61:18-91
-77            android:exported="false" />
-77-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:61:92-116
-78
-79        <provider
-80            android:name="androidx.core.content.FileProvider"
-80-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:64:13-62
-81            android:authorities="id.web.bimasoft.sman4kotabengkuluv55.fileprovider"
-81-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:65:13-64
-82            android:exported="false"
-82-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:66:13-37
-83            android:grantUriPermissions="true" >
-83-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:67:13-47
-84            <meta-data
-84-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:68:13-70:54
-85                android:name="android.support.FILE_PROVIDER_PATHS"
-85-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:69:17-67
-86                android:resource="@xml/file_paths" />
-86-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:70:17-51
-87        </provider>
-88
-89        <meta-data
-89-->[com.google.android.gms:play-services-basement:18.0.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/39cc1d9439d089c6b5dd129454c83ea3/transformed/jetified-play-services-basement-18.0.0/AndroidManifest.xml:21:9-23:69
-90            android:name="com.google.android.gms.version"
-90-->[com.google.android.gms:play-services-basement:18.0.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/39cc1d9439d089c6b5dd129454c83ea3/transformed/jetified-play-services-basement-18.0.0/AndroidManifest.xml:22:13-58
-91            android:value="@integer/google_play_services_version" />
-91-->[com.google.android.gms:play-services-basement:18.0.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/39cc1d9439d089c6b5dd129454c83ea3/transformed/jetified-play-services-basement-18.0.0/AndroidManifest.xml:23:13-66
-92
-93        <provider
-93-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:24:9-32:20
-94            android:name="androidx.startup.InitializationProvider"
-94-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:25:13-67
-95            android:authorities="id.web.bimasoft.sman4kotabengkuluv55.androidx-startup"
-95-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:26:13-68
-96            android:exported="false" >
-96-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:27:13-37
-97            <meta-data
-97-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:29:13-31:52
-98                android:name="androidx.emoji2.text.EmojiCompatInitializer"
-98-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:30:17-75
-99                android:value="androidx.startup" />
-99-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:31:17-49
-100            <meta-data
-100-->[androidx.lifecycle:lifecycle-process:2.4.1] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/c019f5fc374e49ab392a6ce325abd100/transformed/jetified-lifecycle-process-2.4.1/AndroidManifest.xml:31:13-33:52
-101                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
-101-->[androidx.lifecycle:lifecycle-process:2.4.1] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/c019f5fc374e49ab392a6ce325abd100/transformed/jetified-lifecycle-process-2.4.1/AndroidManifest.xml:32:17-78
-102                android:value="androidx.startup" />
-102-->[androidx.lifecycle:lifecycle-process:2.4.1] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/c019f5fc374e49ab392a6ce325abd100/transformed/jetified-lifecycle-process-2.4.1/AndroidManifest.xml:33:17-49
-103        </provider>
-104    </application>
-105
-106</manifest>
+73-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:61:13-79
+74            android:exported="false"
+74-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:62:13-37
+75            android:stopWithTask="false" />
+75-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:63:13-41
+76        <service
+76-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:64:9-67:44
+77            android:name="id.web.bimasoft.sman4kotabengkuluv55.FloatingBubbleService"
+77-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:65:13-86
+78            android:exported="false"
+78-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:66:13-37
+79            android:stopWithTask="false" />
+79-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:67:13-41
+80
+81        <provider
+82            android:name="androidx.core.content.FileProvider"
+82-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:70:13-62
+83            android:authorities="id.web.bimasoft.sman4kotabengkuluv55.fileprovider"
+83-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:71:13-64
+84            android:exported="false"
+84-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:72:13-37
+85            android:grantUriPermissions="true" >
+85-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:73:13-47
+86            <meta-data
+86-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:74:13-76:54
+87                android:name="android.support.FILE_PROVIDER_PATHS"
+87-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:75:17-67
+88                android:resource="@xml/file_paths" />
+88-->/storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:76:17-51
+89        </provider>
+90
+91        <meta-data
+91-->[com.google.android.gms:play-services-basement:18.0.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/39cc1d9439d089c6b5dd129454c83ea3/transformed/jetified-play-services-basement-18.0.0/AndroidManifest.xml:21:9-23:69
+92            android:name="com.google.android.gms.version"
+92-->[com.google.android.gms:play-services-basement:18.0.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/39cc1d9439d089c6b5dd129454c83ea3/transformed/jetified-play-services-basement-18.0.0/AndroidManifest.xml:22:13-58
+93            android:value="@integer/google_play_services_version" />
+93-->[com.google.android.gms:play-services-basement:18.0.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/39cc1d9439d089c6b5dd129454c83ea3/transformed/jetified-play-services-basement-18.0.0/AndroidManifest.xml:23:13-66
+94
+95        <provider
+95-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:24:9-32:20
+96            android:name="androidx.startup.InitializationProvider"
+96-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:25:13-67
+97            android:authorities="id.web.bimasoft.sman4kotabengkuluv55.androidx-startup"
+97-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:26:13-68
+98            android:exported="false" >
+98-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:27:13-37
+99            <meta-data
+99-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:29:13-31:52
+100                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+100-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:30:17-75
+101                android:value="androidx.startup" />
+101-->[androidx.emoji2:emoji2:1.2.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/f026021bd1c1cfad534573597f774d58/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:31:17-49
+102            <meta-data
+102-->[androidx.lifecycle:lifecycle-process:2.4.1] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/c019f5fc374e49ab392a6ce325abd100/transformed/jetified-lifecycle-process-2.4.1/AndroidManifest.xml:31:13-33:52
+103                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+103-->[androidx.lifecycle:lifecycle-process:2.4.1] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/c019f5fc374e49ab392a6ce325abd100/transformed/jetified-lifecycle-process-2.4.1/AndroidManifest.xml:32:17-78
+104                android:value="androidx.startup" />
+104-->[androidx.lifecycle:lifecycle-process:2.4.1] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/c019f5fc374e49ab392a6ce325abd100/transformed/jetified-lifecycle-process-2.4.1/AndroidManifest.xml:33:17-49
+105        </provider>
+106    </application>
+107
+108</manifest>

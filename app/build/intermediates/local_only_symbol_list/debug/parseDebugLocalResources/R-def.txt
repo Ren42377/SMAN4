@@ -39,6 +39,9 @@ drawable bg_broadcast_whatsapp
 drawable bg_bubble_dim_spot
 drawable bg_bubble_presence_ring
 drawable bg_discard_zone_gradient
+drawable bg_gemini_command_item
+drawable bg_gemini_command_menu
+drawable bg_gemini_send_button
 drawable bg_license_input
 drawable bg_macos_red_dot
 drawable bg_main_settings_button
@@ -54,6 +57,7 @@ drawable bg_update_icon_shell
 drawable bg_update_permission_button
 drawable bg_update_pulse_ring
 drawable ic_arrow_back
+drawable ic_auto_paste
 drawable ic_auto_pause
 drawable ic_bell
 drawable ic_broadcast_bell
@@ -97,6 +101,7 @@ id btnAutoCopy
 id btnAutoPaste
 id btnAutoStart
 id btnGeminiBack
+id btnGeminiCommandFoto
 id btnGeminiSend
 id btnMenuCloseDot
 id btnToolAI
@@ -108,6 +113,7 @@ id bubbleContainer
 id bubbleDimSpot
 id bubblePresenceRing
 id geminiChatContent
+id geminiCommandMenu
 id geminiInput
 id geminiMessagesContainer
 id geminiScrollView
@@ -172,6 +178,10 @@ id settingsOfflineSimulationTitle
 id settingsPromptEditText
 id settingsRoot
 id settingsScrollView
+id settingsSelfJsonModeRow
+id settingsSelfJsonModeSwitchThumb
+id settingsSelfJsonModeSwitchTrack
+id settingsSelfJsonModeTitle
 id updateChangelogContainer
 id updateChangelogScroll
 id updateChangelogText

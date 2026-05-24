@@ -321,7 +321,7 @@ public final class MainActivity extends AppCompatActivity {
             toolsReceiverRegistered = false;
         }
         if (isFinishing()) {
-            ToolsNotificationHelper.cancel(this);
+            ToolsNotificationHelper.cancelAll(this);
             stopService(new Intent(this, FloatingBubbleService.class));
             stopService(new Intent(this, CleanupService.class));
         }

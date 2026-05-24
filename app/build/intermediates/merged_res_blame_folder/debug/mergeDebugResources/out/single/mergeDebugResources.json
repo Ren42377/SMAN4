@@ -12,12 +12,16 @@
         "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xxxhdpi/ic_launcher_foreground.webp"
     },
     {
-        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_layout_main_actionbar.xml.flat",
-        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/layout_main_actionbar.xml"
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_auto_paste.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_auto_paste.xml"
     },
     {
         "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_bubble_dim_spot.xml.flat",
         "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_bubble_dim_spot.xml"
+    },
+    {
+        "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_layout_main_actionbar.xml.flat",
+        "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/layout_main_actionbar.xml"
     },
     {
         "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/xml_backup_rules.xml.flat",
@@ -42,6 +46,10 @@
     {
         "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_activity_main.xml.flat",
         "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/activity_main.xml"
+    },
+    {
+        "merged": "id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_gemini_command_menu.xml.flat",
+        "source": "id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_gemini_command_menu.xml"
     },
     {
         "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_offline_badge.xml.flat",
@@ -118,6 +126,10 @@
     {
         "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/layout_layout_floating_menu.xml.flat",
         "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/layout/layout_floating_menu.xml"
+    },
+    {
+        "merged": "id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_gemini_send_button.xml.flat",
+        "source": "id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_gemini_send_button.xml"
     },
     {
         "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_tool_scale.xml.flat",
@@ -216,6 +228,14 @@
         "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/mipmap-xxhdpi/ic_launcher_foreground.webp"
     },
     {
+        "merged": "id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_send_outline.xml.flat",
+        "source": "id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_send_outline.xml"
+    },
+    {
+        "merged": "id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_send_filled.xml.flat",
+        "source": "id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_send_filled.xml"
+    },
+    {
         "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_update_dialog.xml.flat",
         "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_update_dialog.xml"
     },
@@ -306,6 +326,10 @@
     {
         "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_ic_tool_ai.xml.flat",
         "source": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/ic_tool_ai.xml"
+    },
+    {
+        "merged": "id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_gemini_command_item.xml.flat",
+        "source": "id.web.bimasoft.sman4kotabengkuluv55.app-main-31:/drawable/bg_gemini_command_item.xml"
     },
     {
         "merged": "/data/data/com.termux/files/home/.gradle/daemon/8.11.1/id.web.bimasoft.sman4kotabengkuluv55.app-debug-29:/drawable_bg_broadcast_ok.xml.flat",

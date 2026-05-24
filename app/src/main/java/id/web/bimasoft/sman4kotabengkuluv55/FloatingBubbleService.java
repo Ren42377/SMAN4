@@ -64,6 +64,9 @@ public class FloatingBubbleService extends Service {
     private static final String KEY_FLOAT_TUTORIAL_SHOWN = "float_menu_v2_shown";
     private static final String KEY_GEMINI_TUTORIAL_SHOWN = "gemini_menu_v2_shown";
     private static final String KEY_SCALE_TUTORIAL_SHOWN = "scale_menu_v1_shown";
+    private static final int WEBVIEW_TEXT_MODE_CONTEXT = 0;
+    private static final int WEBVIEW_TEXT_MODE_PROMPT = 1;
+    private static final long GEMINI_DOUBLE_TAP_WINDOW_MS = 320L;
 
     private WindowManager windowManager;
     private View bubbleView;
@@ -102,6 +105,8 @@ public class FloatingBubbleService extends Service {
     private EditText geminiInput;
     private View btnGeminiSend;
     private TextView geminiStatusText;
+    private View geminiCommandMenu;
+    private TextView btnGeminiCommandFoto;
     private LoopingVideoView pendingGeminiIndicator;
 
     private View scaleContent;
@@ -115,12 +120,22 @@ public class FloatingBubbleService extends Service {
     private boolean isAutoVisible = false;
 
     private boolean isAutoRunning = false;
+    private boolean isSelfJsonWaiting = false;
     private ImageView autoIcon;
     private String autoJsonResult = null;
-    
+    private java.util.concurrent.ExecutorService autoExecutor;
+    private final java.util.Map<String, WebViewSnapshotStore.Snapshot> autoImageCache = new java.util.HashMap<>();
+
+    private static final String SELF_JSON_SYSTEM_PROMPT =
+            "Kamu adalah asisten ujian CBT. Jawablah soal-soal pilihan ganda berikut. "
+                    + "WAJIB merespons HANYA dalam format JSON array: [{\"no\": 1, \"jawaban\": \"A\"}, ...]. "
+                    + "Jawaban harus dalam format JSON yang valid dan lengkap. "
+                    + "Jika tidak yakin dengan jawaban, tetap jawab dengan JSON array.";
+
     public static final String ACTION_START_AUTO_SCRAPE = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_START_AUTO_SCRAPE";
     public static final String ACTION_AUTO_SCRAPE_RESULT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_AUTO_SCRAPE_RESULT";
     public static final String ACTION_APPLY_AUTO_ANSWERS = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_APPLY_AUTO_ANSWERS";
+    public static final String ACTION_APPLY_SINGLE_ANSWER = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_APPLY_SINGLE_ANSWER";
     public static final String EXTRA_AUTO_JSON = "auto_json";
     private int geminiSendClickCount = 0;
     private long geminiSendLastClickTime = 0;
@@ -132,13 +147,15 @@ public class FloatingBubbleService extends Service {
     private boolean isGeminiConfigLoading = false;
     private boolean isGeminiSending = false;
     private String queuedPromptForConfig;
+    private boolean queuedPromptNeedsPhoto = false;
+    private boolean queuedWebViewPromptRequest = false;
     private String pendingWebViewPrompt;
+    private int pendingWebViewTextMode = WEBVIEW_TEXT_MODE_CONTEXT;
     private String pendingToolWebViewText;
     private Runnable pendingWebViewTimeout;
     private Runnable pendingWebViewImageTimeout;
-    private Runnable pendingScaleToolImageRequest;
+    private Runnable pendingGeminiSingleTapSend;
     private int geminiToolUseCount = 0;
-    private boolean restoreScaleDefaultAfterToolImage = false;
     private final Runnable autoLoginRunnable = new Runnable() {
         @Override
         public void run() {
@@ -155,9 +172,14 @@ public class FloatingBubbleService extends Service {
         public void onReceive(Context context, Intent intent) {
             if (intent == null || intent.getAction() == null) return;
             if (ACTION_AUTO_SCRAPE_RESULT.equals(intent.getAction())) {
-                autoJsonResult = intent.getStringExtra(EXTRA_AUTO_JSON);
-                if (autoProgressBar != null) autoProgressBar.setVisibility(View.GONE);
-                if (autoActionContainer != null) autoActionContainer.setVisibility(View.VISIBLE);
+                String json = intent.getStringExtra(EXTRA_AUTO_JSON);
+                if (isAutoRunning) {
+                    processAutoScrapeResult(json);
+                } else {
+                    autoJsonResult = json;
+                    if (autoProgressBar != null) autoProgressBar.setVisibility(View.GONE);
+                    if (autoActionContainer != null) autoActionContainer.setVisibility(View.VISIBLE);
+                }
                 return;
             }
             if (ACTION_AUTO_LOGIN_RESULT.equals(intent.getAction())) {
@@ -176,12 +198,28 @@ public class FloatingBubbleService extends Service {
                 pendingWebViewTimeout = null;
             }
 
+            int textMode = pendingWebViewTextMode;
             pendingWebViewPrompt = null;
+            pendingWebViewTextMode = WEBVIEW_TEXT_MODE_CONTEXT;
             String webViewText = intent.getStringExtra(EXTRA_WEBVIEW_TEXT);
             if (webViewText == null) {
                 webViewText = "";
             }
             boolean contextMissing = webViewText.trim().isEmpty();
+            if (textMode == WEBVIEW_TEXT_MODE_PROMPT) {
+                if (contextMissing) {
+                    removePendingGeminiIndicator();
+                    addChatBubble("Teks WebView kosong, prompt tidak dikirim", false, true);
+                    setGeminiStatus("Gagal");
+                    finishGeminiSending();
+                    return;
+                }
+                String prompt = webViewText.trim();
+                addChatBubble("Teks WebView saat ini dikirim", true, false);
+                chatHistory.add(new GeminiClient.ChatMessage("user", prompt));
+                requestGeminiAnswer("", false);
+                return;
+            }
             if (contextMissing) {
                 addChatBubble("Konteks halaman kosong, jawaban dibuat dari chat saja.", false, true);
             }
@@ -200,6 +238,12 @@ public class FloatingBubbleService extends Service {
             resetBubbleToInitialPosition();
         }
         return START_STICKY;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        ToolsNotificationHelper.cancelAll(this);
+        stopSelf();
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -267,6 +311,8 @@ public class FloatingBubbleService extends Service {
         geminiInput = menuContainerView.findViewById(R.id.geminiInput);
         btnGeminiSend = menuContainerView.findViewById(R.id.btnGeminiSend);
         geminiStatusText = menuContainerView.findViewById(R.id.geminiStatusText);
+        geminiCommandMenu = menuContainerView.findViewById(R.id.geminiCommandMenu);
+        btnGeminiCommandFoto = menuContainerView.findViewById(R.id.btnGeminiCommandFoto);
         scaleContent = menuContainerView.findViewById(R.id.scaleContent);
         scaleSlider = menuContainerView.findViewById(R.id.scaleSlider);
         scaleValueText = menuContainerView.findViewById(R.id.scaleValueText);
@@ -342,10 +388,11 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Intent copyIntent = new Intent("id.web.bimasoft.sman4kotabengkuluv55.ACTION_COPY_TEXT");
             copyIntent.setPackage(getPackageName());
             sendBroadcast(copyIntent);
+            closeMenu();
         });
 
         btnToolAuto.setOnClickListener(v -> {
-            stopAutoMode();
+            toggleAutoMode();
         });
 
         btnToolAI.setOnClickListener(v -> {
@@ -401,32 +448,18 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
         View btnGeminiBack = menuContainerView.findViewById(R.id.btnGeminiBack);
         btnGeminiBack.setOnClickListener(v -> showToolMenuFromGemini());
-        btnGeminiSend.setOnClickListener(v -> {
-            String prompt = geminiInput.getText().toString().trim();
-            if (prompt.isEmpty()) {
-                long now = System.currentTimeMillis();
-                if (now - geminiSendLastClickTime < 500) {
-                    geminiSendClickCount++;
-                } else {
-                    geminiSendClickCount = 1;
-                }
-                geminiSendLastClickTime = now;
-                if (geminiSendClickCount >= 3) {
-                    geminiSendClickCount = 0;
-                    geminiInput.setText("Jawablah pertanyaan ini");
-                    submitGeminiPrompt();
-                }
-                return;
-            }
-            geminiSendClickCount = 0;
-            submitGeminiPrompt();
-        });
+        btnGeminiSend.setOnClickListener(v -> handleGeminiSendClick());
+        if (btnGeminiCommandFoto != null) {
+            btnGeminiCommandFoto.setOnClickListener(v -> insertGeminiPhotoCommand());
+        }
         geminiInput.setOnEditorActionListener((v, actionId, event) -> {
             boolean isSendAction = actionId == EditorInfo.IME_ACTION_SEND;
             boolean isEnterUp = event != null
                     && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
                     && event.getAction() == KeyEvent.ACTION_UP;
             if (isSendAction || isEnterUp) {
+                cancelPendingGeminiSingleTap();
+                hideGeminiCommandMenu();
                 submitGeminiPrompt();
                 return true;
             }
@@ -435,13 +468,29 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         geminiInput.setSingleLine(true);
         geminiInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         geminiInput.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        geminiInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                updateGeminiCommandMenu(s == null ? "" : s.toString());
+            }
+        });
         geminiInput.setOnFocusChangeListener((view, hasFocus) -> {
             if (hasFocus) {
+                updateGeminiCommandMenu(geminiInput.getText().toString());
                 mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 80);
                 mainHandler.postDelayed(this::scrollGeminiToBottom, 180);
                 mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 260);
                 mainHandler.postDelayed(this::scrollGeminiToBottom, 420);
             } else {
+                hideGeminiCommandMenu();
                 mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 120);
             }
         });
@@ -522,6 +571,8 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
     private void showToolMenuFromGemini() {
         hideKeyboard();
+        hideGeminiCommandMenu();
+        cancelPendingGeminiSingleTap();
         setMenuFocusable(false);
         isGeminiChatVisible = false;
         dismissTutorialOverlay(false);
@@ -546,22 +597,323 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
     }
 
     private void applyAutoAnswers(String json) {
+        applyAutoAnswersWithDelay(json, 0);
+    }
+
+    private void applyAutoAnswersWithDelay(String json, int startIndex) {
         Intent intent = new Intent(ACTION_APPLY_AUTO_ANSWERS);
         intent.setPackage(getPackageName());
         intent.putExtra(EXTRA_AUTO_JSON, json);
+        intent.putExtra("start_index", startIndex);
         sendBroadcast(intent);
-        android.widget.Toast.makeText(this, "Menerapkan jawaban...", android.widget.Toast.LENGTH_SHORT).show();
+        android.widget.Toast.makeText(this, "Memasukkan jawaban", android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    private void applyAnswersOneByOne(String json) {
+        try {
+            org.json.JSONArray answers = new org.json.JSONArray(json);
+            applyNextAnswer(answers, 0);
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Format jawaban tidak valid", android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void applyNextAnswer(org.json.JSONArray answers, int index) {
+        if (index >= answers.length()) {
+            // Semua jawaban sudah diterapkan
+            android.widget.Toast.makeText(this, "Semua soal telah dijawab!", android.widget.Toast.LENGTH_SHORT).show();
+            if (isSelfJsonWaiting) {
+                isSelfJsonWaiting = false;
+                if (autoIcon != null) {
+                    autoIcon.setImageResource(R.drawable.ic_tool_auto);
+                    startAutoIdleFloat();
+                }
+            } else {
+                stopAutoMode();
+            }
+            return;
+        }
+
+        try {
+            org.json.JSONObject answer = answers.getJSONObject(index);
+            int targetIndex = index;
+            String ans = null;
+
+            // Cari jawaban untuk nomor ini
+            if (answer.has("no")) {
+                targetIndex = answer.getInt("no") - 1;
+            }
+            if (answer.has("jawaban")) ans = answer.getString("jawaban");
+            else if (answer.has("answer")) ans = answer.getString("answer");
+
+            if (ans != null) {
+                final int finalTargetIndex = targetIndex;
+                final String finalAns = ans.toUpperCase().trim();
+
+                Intent intent = new Intent(ACTION_APPLY_SINGLE_ANSWER);
+                intent.setPackage(getPackageName());
+                intent.putExtra("target_index", finalTargetIndex);
+                intent.putExtra("answer", finalAns);
+                sendBroadcast(intent);
+
+                android.widget.Toast.makeText(this, "Menjawab soal " + (index + 1) + "/" + answers.length(), android.widget.Toast.LENGTH_SHORT).show();
+            }
+
+            // Delay 800ms sebelum jawaban berikutnya
+            final int nextIndex = index + 1;
+            mainHandler.postDelayed(() -> applyNextAnswer(answers, nextIndex), 800);
+
+        } catch (Exception e) {
+            // Skip this answer, continue to next
+            mainHandler.postDelayed(() -> applyNextAnswer(answers, index + 1), 800);
+        }
     }
 
     private void toggleAutoMode() {
-        isAutoRunning = !isAutoRunning;
-        autoIcon.setImageResource(isAutoRunning ? R.drawable.ic_auto_pause : R.drawable.ic_tool_auto);
-        playAutoToggleScale();
-        if (isAutoRunning) {
-            startAutoLoginLoop();
-        } else {
-            stopAutoLoginLoop();
+        if (isSelfJsonWaiting) {
+            // Dalam mode menunggu, tekan lagi untuk menerapkan jawaban dari clipboard
+            applyFromClipboard();
+            return;
         }
+
+        if (isAutoRunning) {
+            stopAutoMode();
+            android.widget.Toast.makeText(this, "Proses dihentikan", android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            isAutoRunning = true;
+            boolean selfJsonMode = AppSettings.isSelfJsonMode(this);
+            if (selfJsonMode) {
+                if (autoIcon != null) autoIcon.setImageResource(R.drawable.ic_auto_paste);
+            } else {
+                if (autoIcon != null) autoIcon.setImageResource(R.drawable.ic_auto_pause);
+            }
+            playAutoToggleScale();
+            startAutoFlow();
+        }
+    }
+
+    private void applyFromClipboard() {
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard.hasPrimaryClip() && clipboard.getPrimaryClip().getItemCount() > 0) {
+            String pastedText = clipboard.getPrimaryClip().getItemAt(0).getText().toString();
+            // Ekstrak JSON dari respons AI
+            String cleanJson = extractJsonFromResponse(pastedText);
+            // Terapkan jawaban satu per satu dengan delay
+            applyAnswersOneByOne(cleanJson);
+            android.widget.Toast.makeText(this, "Jawaban diterapkan dari clipboard!", android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(this, "Clipboard kosong", android.widget.Toast.LENGTH_SHORT).show();
+            // Reset state dan kembalikan ke idle
+            isSelfJsonWaiting = false;
+            if (autoIcon != null) {
+                autoIcon.setImageResource(R.drawable.ic_tool_auto);
+                startAutoIdleFloat();
+            }
+        }
+    }
+
+    private String extractJsonFromResponse(String text) {
+        if (text == null || text.isEmpty()) {
+            return "[]";
+        }
+        // Cari JSON array di dalam teks
+        if (text.contains("[") && text.contains("]")) {
+            int start = text.indexOf("[");
+            int end = text.lastIndexOf("]") + 1;
+            return text.substring(start, end);
+        }
+        return "[]";
+    }
+
+    private void startAutoFlow() {
+        if (!isAutoRunning) return;
+        android.widget.Toast.makeText(this, "Memulai", android.widget.Toast.LENGTH_SHORT).show();
+        startAutoScrape();
+    }
+
+    private void processAutoScrapeResult(String json) {
+        if (!isAutoRunning) return;
+
+        boolean selfJsonMode = AppSettings.isSelfJsonMode(this);
+
+        if ("NOT_TEST_PAGE".equals(json)) {
+            android.widget.Toast.makeText(this, "Tidak ada soal terdeteksi", android.widget.Toast.LENGTH_SHORT).show();
+            if (selfJsonMode) {
+                // Reset state selfJsonMode
+                isSelfJsonWaiting = false;
+                if (autoIcon != null) {
+                    autoIcon.setImageResource(R.drawable.ic_tool_auto);
+                    startAutoIdleFloat();
+                }
+            }
+            stopAutoMode();
+            return;
+        }
+
+        if (selfJsonMode) {
+            // Mode JSON Sendiri: langsung salin ke clipboard dengan system prompt
+            processSelfJsonMode(json);
+            return;
+        }
+
+        // Mode normal: kirim ke Gemini API
+        android.widget.Toast.makeText(this, "Mengunduh gambar", android.widget.Toast.LENGTH_SHORT).show();
+
+        if (autoExecutor == null || autoExecutor.isShutdown()) {
+            autoExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
+        }
+
+        autoExecutor.execute(() -> {
+            try {
+                org.json.JSONArray array = new org.json.JSONArray(json);
+                java.util.List<String> urls = new java.util.ArrayList<>();
+                for (int i = 0; i < array.length(); i++) {
+                    org.json.JSONObject obj = array.getJSONObject(i);
+                    extractUrls(obj.optString("soal"), urls);
+                    org.json.JSONObject pilihan = obj.optJSONObject("pilihan");
+                    if (pilihan != null) {
+                        java.util.Iterator<String> keys = pilihan.keys();
+                        while (keys.hasNext()) {
+                            extractUrls(pilihan.optString(keys.next()), urls);
+                        }
+                    }
+                }
+
+                autoImageCache.clear();
+                for (String url : urls) {
+                    if (!isAutoRunning) return;
+                    downloadAndCacheImage(url);
+                }
+
+                if (!isAutoRunning) return;
+                mainHandler.post(() -> sendToGeminiForAuto(json));
+
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    android.widget.Toast.makeText(this, "Gagal memproses soal", android.widget.Toast.LENGTH_SHORT).show();
+                    stopAutoMode();
+                });
+            }
+        });
+    }
+
+    private void processSelfJsonMode(String jsonSoal) {
+        if (!isAutoRunning) return;
+        android.widget.Toast.makeText(this, "Menyimpan JSON sendiri", android.widget.Toast.LENGTH_SHORT).show();
+
+        // Buat JSON dengan system prompt yang menjelaskan format yang diharapkan
+        String fullContent = SELF_JSON_SYSTEM_PROMPT + "\n\n" +
+                "Berikut adalah data soal dalam format JSON:\n" + jsonSoal;
+
+        // Salin ke clipboard
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        android.content.ClipData clip = android.content.ClipData.newPlainText("Soal Ujian JSON", fullContent);
+        clipboard.setPrimaryClip(clip);
+
+        // Set state menunggu - jangan stopAutoMode, biarkan ikon tetap tempel
+        isSelfJsonWaiting = true;
+        isAutoRunning = false;
+        stopAutoLoginLoop();
+
+        mainHandler.post(() -> {
+            android.widget.Toast.makeText(this, "JSON + instruksi disalin ke clipboard!", android.widget.Toast.LENGTH_SHORT).show();
+            // Ikon tempel tetap tampil, autoIdleFloat tidak dijalankan
+            if (autoIcon != null) {
+                autoIcon.setTranslationX(0f);
+                autoIcon.setRotation(0f);
+                autoIcon.setScaleX(1f);
+                autoIcon.setScaleY(1f);
+                autoIcon.setTranslationY(0f);
+                // Tidak menjalankan startAutoIdleFloat() agar ikon tetap tempel
+            }
+        });
+    }
+
+    private void extractUrls(String text, java.util.List<String> urls) {
+        if (text == null) return;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("https?://\\S+").matcher(text);
+        while (m.find()) {
+            String url = m.group();
+            if (url.contains("wp-content/uploads") || url.contains(".png") || url.contains(".jpg") || url.contains(".jpeg")) {
+                if (!urls.contains(url)) urls.add(url);
+            }
+        }
+    }
+
+    private void downloadAndCacheImage(String urlStr) {
+        try {
+            java.net.URL url = new java.net.URL(urlStr);
+            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(10000);
+            java.io.InputStream in = conn.getInputStream();
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            byte[] data = out.toByteArray();
+            String base64 = android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP);
+            String mime = conn.getContentType();
+            if (mime == null) mime = "image/jpeg";
+            autoImageCache.put(urlStr, new WebViewSnapshotStore.Snapshot(base64, mime));
+        } catch (Exception ignored) {}
+    }
+
+    private void sendToGeminiForAuto(String jsonSoal) {
+        if (!isAutoRunning) return;
+        android.widget.Toast.makeText(this, "Menghubungkan Gemini", android.widget.Toast.LENGTH_SHORT).show();
+
+        if (geminiConfig == null) {
+            GeminiConfigProvider.fetch(this, new GeminiConfigProvider.Callback() {
+                @Override
+                public void onSuccess(GeminiConfigProvider.Config config) {
+                    geminiConfig = config;
+                    sendToGeminiForAuto(jsonSoal);
+                }
+                @Override
+                public void onFailure(String error) {
+                    android.widget.Toast.makeText(FloatingBubbleService.this, "Gagal memuat API Key", android.widget.Toast.LENGTH_SHORT).show();
+                    stopAutoMode();
+                }
+            });
+            return;
+        }
+
+        java.util.List<GeminiClient.ChatMessage> history = new java.util.ArrayList<>();
+        String systemPrompt = "Kamu adalah asisten ujian CBT. Jawablah soal-soal pilihan ganda berikut berdasarkan teks dan gambar yang diberikan. " +
+                "Konteks gambar disisipkan sebagai URL di dalam teks soal. " +
+                "WAJIB merespons HANYA dalam format JSON array: [{\"no\": 1, \"jawaban\": \"A\"}, ...]. " +
+                "Kamu boleh menjawab sebagian nomor saja jika tidak yakin, namun format harus tetap JSON array.";
+        
+        history.add(new GeminiClient.ChatMessage("user", "Berikut adalah data soal dalam format JSON:\n" + jsonSoal + "\n\nJawablah sekarang."));
+
+        java.util.List<WebViewSnapshotStore.Snapshot> images = new java.util.ArrayList<>(autoImageCache.values());
+
+        GeminiClient.generate(geminiConfig, history, null, systemPrompt, images, 0, new GeminiClient.Callback() {
+            @Override
+            public void onSuccess(String text) {
+                if (!isAutoRunning) return;
+                try {
+                    // Extract JSON if Gemini adds markdown or fluff
+                    String cleanJson = text;
+                    if (text.contains("[") && text.contains("]")) {
+                        cleanJson = text.substring(text.indexOf("["), text.lastIndexOf("]") + 1);
+                    }
+                    // Jawaban diterapkan satu per satu dengan delay
+                    applyAnswersOneByOne(cleanJson);
+                } catch (Exception e) {
+                    android.widget.Toast.makeText(FloatingBubbleService.this, "Gagal menjawab soal", android.widget.Toast.LENGTH_SHORT).show();
+                    stopAutoMode();
+                }
+            }
+
+            @Override
+            public void onFailure(String error) {
+                if (!isAutoRunning) return;
+                android.widget.Toast.makeText(FloatingBubbleService.this, "Gemini API Error: " + error, android.widget.Toast.LENGTH_SHORT).show();
+                stopAutoMode();
+            }
+        });
     }
 
     private void startAutoLoginLoop() {
@@ -574,10 +926,14 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
     }
 
     private void stopAutoMode() {
-        if (!isAutoRunning) return;
         isAutoRunning = false;
+        if (autoExecutor != null) {
+            autoExecutor.shutdownNow();
+            autoExecutor = null;
+        }
+        autoImageCache.clear();
         stopAutoLoginLoop();
-        if (autoIcon != null) {
+        if (!isSelfJsonWaiting && autoIcon != null) {
             autoIcon.setImageResource(R.drawable.ic_tool_auto);
             autoIcon.setTranslationX(0f);
             autoIcon.setRotation(0f);
@@ -655,16 +1011,6 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
     private int scaleStepToWebViewScale(int step) {
         return 100 - Math.max(SCALE_STEP_DEFAULT, Math.min(SCALE_STEP_MAX, step));
-    }
-
-    private int webViewScaleToStep(int scale) {
-        return Math.max(SCALE_STEP_DEFAULT, Math.min(SCALE_STEP_MAX, 100 - scale));
-    }
-
-    private String scaleStatusText(int step) {
-        if (step <= SCALE_STEP_DEFAULT) return "Scale default";
-        if (step >= SCALE_STEP_MAX) return "Scale maksimal";
-        return "Scale " + step + " / " + SCALE_STEP_MAX;
     }
 
     private void applyPressScale(View view) {
@@ -906,14 +1252,89 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 .start();
     }
 
+    private void handleGeminiSendClick() {
+        if (isGeminiSending) return;
+
+        long now = System.currentTimeMillis();
+        if (pendingGeminiSingleTapSend != null
+                && now - geminiSendLastClickTime <= GEMINI_DOUBLE_TAP_WINDOW_MS) {
+            cancelPendingGeminiSingleTap();
+            geminiSendClickCount = 0;
+            hideGeminiCommandMenu();
+            submitWebViewTextAsGeminiPrompt();
+            return;
+        }
+
+        geminiSendLastClickTime = now;
+        geminiSendClickCount = 1;
+        cancelPendingGeminiSingleTap();
+        pendingGeminiSingleTapSend = () -> {
+            pendingGeminiSingleTapSend = null;
+            geminiSendClickCount = 0;
+            geminiSendLastClickTime = 0;
+            hideGeminiCommandMenu();
+            submitGeminiPrompt();
+        };
+        mainHandler.postDelayed(pendingGeminiSingleTapSend, GEMINI_DOUBLE_TAP_WINDOW_MS);
+    }
+
+    private void cancelPendingGeminiSingleTap() {
+        if (pendingGeminiSingleTapSend != null) {
+            mainHandler.removeCallbacks(pendingGeminiSingleTapSend);
+            pendingGeminiSingleTapSend = null;
+        }
+    }
+
+    private void updateGeminiCommandMenu(String text) {
+        if (!isGeminiChatVisible || geminiCommandMenu == null) return;
+        String value = text == null ? "" : text;
+        boolean shouldShow = geminiInput != null
+                && geminiInput.hasFocus()
+                && !isGeminiSending
+                && shouldShowGeminiSlashCommands(value);
+        geminiCommandMenu.setVisibility(shouldShow ? View.VISIBLE : View.GONE);
+    }
+
+    private boolean shouldShowGeminiSlashCommands(String text) {
+        String value = text == null ? "" : text;
+        if (value.isEmpty()) return false;
+        int cursor = geminiInput == null ? value.length() : Math.max(0, geminiInput.getSelectionStart());
+        cursor = Math.min(cursor, value.length());
+        int tokenStart = value.lastIndexOf(' ', Math.max(0, cursor - 1)) + 1;
+        String token = value.substring(tokenStart, cursor).trim();
+        return "/".equals(token);
+    }
+
+    private void hideGeminiCommandMenu() {
+        if (geminiCommandMenu != null) {
+            geminiCommandMenu.setVisibility(View.GONE);
+        }
+    }
+
+    private void insertGeminiPhotoCommand() {
+        if (geminiInput == null) return;
+        geminiInput.setText("/foto ");
+        geminiInput.setSelection(geminiInput.getText().length());
+        hideGeminiCommandMenu();
+        geminiInput.requestFocus();
+        mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 80);
+    }
+
     private void submitGeminiPrompt() {
         if (isGeminiSending) return;
 
-        String prompt = geminiInput.getText().toString().trim();
-        if (prompt.isEmpty()) return;
+        String rawPrompt = geminiInput.getText().toString().trim();
+        if (rawPrompt.isEmpty()) return;
+
+        boolean sendPhoto = isGeminiPhotoCommand(rawPrompt);
+        String prompt = sendPhoto ? normalizeGeminiPhotoPrompt(rawPrompt) : rawPrompt;
+        if (prompt.isEmpty()) {
+            prompt = "Analisis gambar WebView ini";
+        }
 
         geminiInput.setText("");
-        addChatBubble(prompt, true, false);
+        hideGeminiCommandMenu();
+        addChatBubble(sendPhoto ? "/foto " + prompt : prompt, true, false);
         chatHistory.add(new GeminiClient.ChatMessage("user", prompt));
 
         isGeminiSending = true;
@@ -923,11 +1344,50 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
         if (geminiConfig == null) {
             queuedPromptForConfig = prompt;
+            queuedPromptNeedsPhoto = sendPhoto;
             loadGeminiConfigIfNeeded();
             return;
         }
 
-        requestWebViewText(prompt);
+        if (sendPhoto) {
+            pendingToolWebViewText = "";
+            requestWebViewImage("Foto");
+        } else {
+            requestWebViewText(prompt);
+        }
+    }
+
+    private boolean isGeminiPhotoCommand(String prompt) {
+        String value = prompt == null ? "" : prompt.trim().toLowerCase();
+        return value.equals("/foto") || value.startsWith("/foto ");
+    }
+
+    private String normalizeGeminiPhotoPrompt(String prompt) {
+        if (prompt == null) return "";
+        String value = prompt.trim();
+        if (value.length() <= 5) return "";
+        return value.substring(5).trim();
+    }
+
+    private void submitWebViewTextAsGeminiPrompt() {
+        if (isGeminiSending) return;
+
+        if (geminiInput != null) {
+            geminiInput.setText("");
+        }
+        hideGeminiCommandMenu();
+        isGeminiSending = true;
+        geminiToolUseCount = 0;
+        pendingToolWebViewText = null;
+        btnGeminiSend.setEnabled(false);
+
+        if (geminiConfig == null) {
+            queuedWebViewPromptRequest = true;
+            loadGeminiConfigIfNeeded();
+            return;
+        }
+
+        requestWebViewTextAsPrompt();
     }
 
     private void loadGeminiConfigIfNeeded() {
@@ -949,10 +1409,20 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 isGeminiConfigLoading = false;
                 setGeminiStatus("Siap");
 
-                if (queuedPromptForConfig != null) {
+                if (queuedWebViewPromptRequest) {
+                    queuedWebViewPromptRequest = false;
+                    requestWebViewTextAsPrompt();
+                } else if (queuedPromptForConfig != null) {
                     String prompt = queuedPromptForConfig;
+                    boolean needsPhoto = queuedPromptNeedsPhoto;
                     queuedPromptForConfig = null;
-                    requestWebViewText(prompt);
+                    queuedPromptNeedsPhoto = false;
+                    if (needsPhoto) {
+                        pendingToolWebViewText = "";
+                        requestWebViewImage("Foto");
+                    } else {
+                        requestWebViewText(prompt);
+                    }
                 }
             }
 
@@ -961,8 +1431,13 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 isGeminiConfigLoading = false;
                 setGeminiStatus("Gagal");
 
-                if (queuedPromptForConfig != null) {
+                if (queuedWebViewPromptRequest) {
+                    queuedWebViewPromptRequest = false;
+                    finishGeminiSending();
+                    addChatBubble("Config Gemini gagal dimuat: " + readableGeminiError(errorType), false, true);
+                } else if (queuedPromptForConfig != null) {
                     queuedPromptForConfig = null;
+                    queuedPromptNeedsPhoto = false;
                     removeLastUserHistory();
                     finishGeminiSending();
                     addChatBubble("Config Gemini gagal dimuat: " + readableGeminiError(errorType), false, true);
@@ -973,6 +1448,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
     private void requestWebViewText(String prompt) {
         pendingWebViewPrompt = prompt;
+        pendingWebViewTextMode = WEBVIEW_TEXT_MODE_CONTEXT;
         setGeminiStatus("Konteks...");
 
         Intent intent = new Intent(ACTION_GET_WEBVIEW_TEXT);
@@ -986,6 +1462,28 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pendingWebViewTimeout = null;
             addChatBubble("Konteks halaman tidak tersedia, jawaban dibuat dari chat saja.", false, true);
             requestGeminiAnswer("", true);
+        };
+        mainHandler.postDelayed(pendingWebViewTimeout, 1500);
+    }
+
+    private void requestWebViewTextAsPrompt() {
+        pendingWebViewPrompt = "webview_text_prompt";
+        pendingWebViewTextMode = WEBVIEW_TEXT_MODE_PROMPT;
+        setGeminiStatus("Salin teks");
+
+        Intent intent = new Intent(ACTION_GET_WEBVIEW_TEXT);
+        intent.setPackage(getPackageName());
+        sendBroadcast(intent);
+
+        pendingWebViewTimeout = () -> {
+            if (pendingWebViewPrompt == null) return;
+
+            pendingWebViewPrompt = null;
+            pendingWebViewTextMode = WEBVIEW_TEXT_MODE_CONTEXT;
+            pendingWebViewTimeout = null;
+            addChatBubble("Teks WebView tidak tersedia", false, true);
+            setGeminiStatus("Gagal");
+            finishGeminiSending();
         };
         mainHandler.postDelayed(pendingWebViewTimeout, 1500);
     }
@@ -1011,19 +1509,21 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         if (pendingGeminiIndicator == null) {
             showPendingGeminiIndicator();
         }
+        java.util.List<WebViewSnapshotStore.Snapshot> imageList = null;
+        if (imageSnapshot != null) {
+            imageList = new java.util.ArrayList<>();
+            imageList.add(imageSnapshot);
+        }
         GeminiClient.generate(
                 geminiConfig,
                 new ArrayList<>(chatHistory),
                 pendingToolWebViewText,
                 AppSettings.getAiPrompt(this),
-                imageSnapshot,
+                imageList,
                 geminiToolUseCount,
                 new GeminiClient.Callback() {
             @Override
             public void onSuccess(String text) {
-                if (handleGeminiToolCommand(text)) {
-                    return;
-                }
                 removePendingGeminiIndicator();
                 chatHistory.add(new GeminiClient.ChatMessage("model", text));
                 addGeminiAnswerBubble(text);
@@ -1042,60 +1542,6 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         });
     }
 
-    private boolean handleGeminiToolCommand(String text) {
-        String command = text == null ? "" : text.trim().toLowerCase();
-        if (!command.equals("/foto")
-                && !command.matches("/scale\\s+(default|max|maksimal|[0-9]|[1-6][0-9]|7[0-5])")) {
-            return false;
-        }
-        if (geminiToolUseCount >= 2) {
-            removePendingGeminiIndicator();
-            addChatBubble("Gambar WebView belum cukup terbaca untuk jawaban pasti. Coba atur scale manual atau kirim pertanyaan dengan konteks tambahan", false, true);
-            setGeminiStatus("Siap");
-            finishGeminiSending();
-            return true;
-        }
-
-        geminiToolUseCount++;
-        if (command.equals("/foto")) {
-            requestWebViewImage("Foto...");
-            return true;
-        }
-
-        int scaleStep = parseScaleCommand(command);
-        applyScaleStep(scaleStep);
-        restoreScaleDefaultAfterToolImage = scaleStep != SCALE_STEP_DEFAULT;
-        requestWebViewImageAfterScale(scaleStatusText(scaleStep));
-        return true;
-    }
-
-    private void applyScaleStep(int scaleStep) {
-        int safeStep = Math.max(SCALE_STEP_DEFAULT, Math.min(SCALE_STEP_MAX, scaleStep));
-        if (scaleSlider != null) {
-            scaleSlider.setProgress(safeStep);
-        } else {
-            sendWebViewScale(scaleStepToWebViewScale(safeStep));
-        }
-    }
-
-    private int parseScaleCommand(String command) {
-        try {
-            String[] parts = command.trim().split("\\s+");
-            if (parts.length >= 2) {
-                if ("default".equals(parts[1])) {
-                    return SCALE_STEP_DEFAULT;
-                }
-                if ("max".equals(parts[1]) || "maksimal".equals(parts[1])) {
-                    return SCALE_STEP_MAX;
-                }
-                int requested = Integer.parseInt(parts[1]);
-                return Math.max(SCALE_STEP_DEFAULT, Math.min(SCALE_STEP_MAX, requested));
-            }
-        } catch (Exception ignored) {
-        }
-        return SCALE_STEP_DEFAULT;
-    }
-
     private void requestWebViewImage(String status) {
         setGeminiStatus(status);
         Intent intent = new Intent(ACTION_GET_WEBVIEW_IMAGE);
@@ -1107,25 +1553,12 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         }
         pendingWebViewImageTimeout = () -> {
             pendingWebViewImageTimeout = null;
-            restoreScaleAfterToolImageIfNeeded();
             removePendingGeminiIndicator();
-            addChatBubble("Gambar WebView tidak tersedia.", false, true);
+            addChatBubble("Gambar WebView tidak tersedia", false, true);
             setGeminiStatus("Gagal");
             finishGeminiSending();
         };
         mainHandler.postDelayed(pendingWebViewImageTimeout, 1800);
-    }
-
-    private void requestWebViewImageAfterScale(String status) {
-        setGeminiStatus(status + "...");
-        if (pendingScaleToolImageRequest != null) {
-            mainHandler.removeCallbacks(pendingScaleToolImageRequest);
-        }
-        pendingScaleToolImageRequest = () -> {
-            pendingScaleToolImageRequest = null;
-            requestWebViewImage(status);
-        };
-        mainHandler.postDelayed(pendingScaleToolImageRequest, 320);
     }
 
     private void handleWebViewImageResult(String status) {
@@ -1134,9 +1567,8 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         pendingWebViewImageTimeout = null;
 
         if (!"ok".equals(status)) {
-            restoreScaleAfterToolImageIfNeeded();
             removePendingGeminiIndicator();
-            addChatBubble("Gagal mengambil gambar WebView.", false, true);
+            addChatBubble("Gagal mengambil gambar WebView", false, true);
             setGeminiStatus("Gagal");
             finishGeminiSending();
             return;
@@ -1144,35 +1576,30 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
         WebViewSnapshotStore.Snapshot snapshot = WebViewSnapshotStore.getLatest();
         if (snapshot == null) {
-            restoreScaleAfterToolImageIfNeeded();
             removePendingGeminiIndicator();
-            addChatBubble("Gambar WebView kosong.", false, true);
+            addChatBubble("Gambar WebView kosong", false, true);
             setGeminiStatus("Gagal");
             finishGeminiSending();
             return;
         }
 
-        restoreScaleAfterToolImageIfNeeded();
         requestGeminiAnswer(pendingToolWebViewText == null ? "" : pendingToolWebViewText, false, snapshot);
     }
 
-    private void restoreScaleAfterToolImageIfNeeded() {
-        if (!restoreScaleDefaultAfterToolImage) return;
-        restoreScaleDefaultAfterToolImage = false;
-        applyScaleStep(SCALE_STEP_DEFAULT);
-    }
-
     private void finishGeminiSending() {
-        if (pendingScaleToolImageRequest != null) {
-            mainHandler.removeCallbacks(pendingScaleToolImageRequest);
-            pendingScaleToolImageRequest = null;
-        }
+        cancelPendingGeminiSingleTap();
         if (pendingWebViewImageTimeout != null) {
             mainHandler.removeCallbacks(pendingWebViewImageTimeout);
             pendingWebViewImageTimeout = null;
         }
-        restoreScaleAfterToolImageIfNeeded();
+        if (pendingWebViewTimeout != null) {
+            mainHandler.removeCallbacks(pendingWebViewTimeout);
+            pendingWebViewTimeout = null;
+        }
+        pendingWebViewPrompt = null;
         pendingToolWebViewText = null;
+        pendingWebViewTextMode = WEBVIEW_TEXT_MODE_CONTEXT;
+        queuedWebViewPromptRequest = false;
         geminiToolUseCount = 0;
         isGeminiSending = false;
         btnGeminiSend.setEnabled(true);
@@ -1763,6 +2190,8 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         isMenuAnimating = true;
         dismissTutorialOverlay(false);
         if (isGeminiChatVisible) {
+            hideGeminiCommandMenu();
+            cancelPendingGeminiSingleTap();
             hideKeyboard();
             setMenuFocusable(false);
         }
@@ -1862,6 +2291,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pendingWebViewTimeout = null;
         }
         stopAutoLoginLoop();
+        cancelPendingGeminiSingleTap();
         if (menuAnimator != null) {
             menuAnimator.cancel();
             menuAnimator = null;

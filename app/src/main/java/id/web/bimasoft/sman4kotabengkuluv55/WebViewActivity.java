@@ -11,7 +11,6 @@ import android.graphics.Canvas;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -87,6 +86,13 @@ public final class WebViewActivity extends AppCompatActivity {
                     String json = intent.getStringExtra(FloatingBubbleService.EXTRA_AUTO_JSON);
                     runApplyAutoAnswers(json);
                     break;
+                case FloatingBubbleService.ACTION_APPLY_SINGLE_ANSWER:
+                    int targetIndex = intent.getIntExtra("target_index", -1);
+                    String answer = intent.getStringExtra("answer");
+                    if (targetIndex >= 0 && answer != null) {
+                        runApplySingleAnswer(targetIndex, answer);
+                    }
+                    break;
             }
         }
     };
@@ -125,6 +131,7 @@ public final class WebViewActivity extends AppCompatActivity {
         filter.addAction(ACTION_RUN_AUTO_LOGIN);
         filter.addAction(FloatingBubbleService.ACTION_START_AUTO_SCRAPE);
         filter.addAction(FloatingBubbleService.ACTION_APPLY_AUTO_ANSWERS);
+        filter.addAction(FloatingBubbleService.ACTION_APPLY_SINGLE_ANSWER);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(toolsReceiver, filter, Context.RECEIVER_EXPORTED);
         } else {
@@ -300,50 +307,72 @@ public final class WebViewActivity extends AppCompatActivity {
         return Math.max(25, Math.min(100, scale));
     }
 
-    /**
-     * Extracts all visible text from the WebView using JavaScript
-     * and copies it to the system clipboard.
-     */
     private void copyWebViewTextToClipboard() {
-        // Use JavaScript to get the visible text content of the page body
+        if (myWebView == null) return;
+
         myWebView.evaluateJavascript(
-                "(function() { return document.body.innerText; })();",
-                new ValueCallback<String>() {
-                    @Override
-                    public void onReceiveValue(String value) {
-                        String text = decodeEvaluatedText(value);
-                        if (!text.trim().isEmpty()) {
-                            ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                            ClipData clip = ClipData.newPlainText("WebView Text", text);
-                            clipboard.setPrimaryClip(clip);
-                        }
-                    }
-                }
+                "(function() {"
+                        + "var selection = window.getSelection ? String(window.getSelection()) : '';"
+                        + "if (selection && selection.trim()) return selection;"
+                        + "if (!document.body) return '';"
+                        + "return document.body.innerText || document.body.textContent || '';"
+                        + "})();",
+                value -> copyToClipboard("WebView Text", decodeEvaluatedText(value))
         );
+    }
+
+    private void copyToClipboard(String label, String text) {
+        if (text == null || text.trim().isEmpty()) return;
+
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null) return;
+
+        ClipData clip = ClipData.newPlainText(label, text);
+        clipboard.setPrimaryClip(clip);
     }
 
     private void runAutoScrape() {
         if (myWebView == null) return;
         String script = "(function() {\n" +
-                "  var result = [];\n" +
                 "  var soals = Array.from(document.querySelectorAll('[id^=\"soal-\"]')).sort(function(a, b){ return Number(a.id.replace('soal-', '')) - Number(b.id.replace('soal-', '')); });\n" +
+                "  if (soals.length === 0) return \"NOT_TEST_PAGE\";\n" +
+                "  var result = [];\n" +
                 "  for (var i = 0; i < soals.length; i++) {\n" +
                 "    var s = soals[i];\n" +
                 "    var qDiv = s.querySelector('.q');\n" +
-                "    var qText = qDiv ? qDiv.innerText.trim() : '';\n" +
+                "    var qText = \"\";\n" +
+                "    if (qDiv) {\n" +
+                "        var tempDiv = qDiv.cloneNode(true);\n" +
+                "        var imgs = tempDiv.querySelectorAll('img');\n" +
+                "        imgs.forEach(function(img) { \n" +
+                "            var url = img.src;\n" +
+                "            var span = document.createElement('span');\n" +
+                "            span.innerText = \" \" + url + \" \";\n" +
+                "            img.parentNode.replaceChild(span, img);\n" +
+                "        });\n" +
+                "        qText = tempDiv.innerText.trim();\n" +
+                "    }\n" +
                 "    var pilihan = {};\n" +
-                "    var options = s.querySelectorAll('.options');\n" +
-                "    for (var j = 0; j < options.length; j++) {\n" +
-                "        var opt = options[j];\n" +
-                "        var letterSpan = opt.querySelector('.option');\n" +
-                "        var letter = letterSpan ? letterSpan.getAttribute('data-option') : null;\n" +
-                "        if (!letter && letterSpan) {\n" +
-                "            letter = letterSpan.innerText.trim();\n" +
+                "    var optionsList = s.querySelectorAll('.options');\n" +
+                "    for (var j = 0; j < optionsList.length; j++) {\n" +
+                "        var opt = optionsList[j];\n" +
+                "        var innerOpt = opt.querySelector('.inneroption');\n" +
+                "        var letter = innerOpt ? innerOpt.innerText.trim() : null;\n" +
+                "        var textDiv = opt.querySelector('div');\n" +
+                "        var pText = \"\";\n" +
+                "        if (textDiv) {\n" +
+                "            var tDiv = textDiv.cloneNode(true);\n" +
+                "            var tImgs = tDiv.querySelectorAll('img');\n" +
+                "            tImgs.forEach(function(img) { \n" +
+                "                var url = img.src;\n" +
+                "                var span = document.createElement('span');\n" +
+                "                span.innerText = \" \" + url + \" \";\n" +
+                "                img.parentNode.replaceChild(span, img);\n" +
+                "            });\n" +
+                "            pText = tDiv.innerText.trim();\n" +
                 "        }\n" +
-                "        var textDiv = opt.querySelector('div:not(.options)');\n" +
-                "        var text = textDiv ? textDiv.innerText.trim() : '';\n" +
                 "        if (letter) {\n" +
-                "            pilihan[letter] = text;\n" +
+                "            pilihan[letter] = pText;\n" +
                 "        }\n" +
                 "    }\n" +
                 "    result.push({\n" +
@@ -393,6 +422,39 @@ public final class WebViewActivity extends AppCompatActivity {
                 "  } catch(e) { return \"ERROR: \" + e.message; }\n" +
                 "})();";
         
+        myWebView.evaluateJavascript(script, null);
+    }
+
+    private void runApplySingleAnswer(int targetIndex, String answer) {
+        if (myWebView == null || targetIndex < 0 || answer == null) return;
+        String escapedAnswer = answer.replace("\\", "\\\\").replace("\"", "\\\"").replace("'", "\\'");
+        String script = "(function() {\n" +
+                "  try {\n" +
+                "    var soals = Array.from(document.querySelectorAll('[id^=\"soal-\"]')).sort(function(a, b){ return Number(a.id.replace('soal-', '')) - Number(b.id.replace('soal-', '')); });\n" +
+                "    if (targetIndex >= soals.length) return 'OUT_OF_RANGE';\n" +
+                "    var s = soals[targetIndex];\n" +
+                "    var optSpan = s.querySelector('.option[data-option=\"" + escapedAnswer + "\"]');\n" +
+                "    if (optSpan) {\n" +
+                "       var optParent = optSpan.closest('.options');\n" +
+                "       if (optParent) {\n" +
+                "           optParent.click();\n" +
+                "           return 'OK';\n" +
+                "       }\n" +
+                "    }\n" +
+                "    // Fallback: cari berdasarkan inneroption\n" +
+                "    var allOpts = s.querySelectorAll('.inneroption');\n" +
+                "    for (var i = 0; i < allOpts.length; i++) {\n" +
+                "       if (allOpts[i].innerText.trim() === '" + escapedAnswer + "') {\n" +
+                "           var parent = allOpts[i].closest('.options');\n" +
+                "           if (parent) {\n" +
+                "               parent.click();\n" +
+                "               return 'OK';\n" +
+                "           }\n" +
+                "       }\n" +
+                "    }\n" +
+                "    return 'NOT_FOUND';\n" +
+                "  } catch(e) { return 'ERROR: ' + e.message; }\n" +
+                "})();";
         myWebView.evaluateJavascript(script, null);
     }
 
@@ -524,11 +586,15 @@ public final class WebViewActivity extends AppCompatActivity {
             return "";
         }
 
+        try {
+            return new org.json.JSONArray("[" + value + "]").optString(0, "");
+        } catch (Exception ignored) {
+        }
+
         String text = value;
         if (text.startsWith("\"") && text.endsWith("\"")) {
             text = text.substring(1, text.length() - 1);
         }
-
         return text.replace("\\n", "\n")
                 .replace("\\t", "\t")
                 .replace("\\\"", "\"")

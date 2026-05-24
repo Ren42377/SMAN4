@@ -36,6 +36,15 @@ public final class SettingsActivity extends AppCompatActivity {
     private int offlineSwitchOffTrack;
     private int offlineSwitchOffThumb;
 
+    private View selfJsonModeSwitchTrack;
+    private View selfJsonModeSwitchThumb;
+    private boolean selfJsonModeEnabled;
+    private int selfJsonSwitchAccent;
+    private int selfJsonSwitchStroke;
+    private int selfJsonSwitchSurface;
+    private int selfJsonSwitchOffTrack;
+    private int selfJsonSwitchOffThumb;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -53,11 +62,14 @@ public final class SettingsActivity extends AppCompatActivity {
         debugModeSwitch = findViewById(R.id.settingsDebugModeSwitch);
         offlineModeSwitchTrack = findViewById(R.id.settingsOfflineModeSwitchTrack);
         offlineModeSwitchThumb = findViewById(R.id.settingsOfflineModeSwitchThumb);
+        selfJsonModeSwitchTrack = findViewById(R.id.settingsSelfJsonModeSwitchTrack);
+        selfJsonModeSwitchThumb = findViewById(R.id.settingsSelfJsonModeSwitchThumb);
         findViewById(R.id.settingsBackBtn).setOnClickListener(v -> finish());
         findViewById(R.id.settingsOfflineSimulationOpenButton).setOnClickListener(v ->
                 startActivity(new Intent(this, OfflineSimulationActivity.class))
         );
         offlineModeSwitchTrack.setOnClickListener(v -> toggleOfflineMode());
+        selfJsonModeSwitchTrack.setOnClickListener(v -> toggleSelfJsonMode());
         applyAdaptiveTheme();
 
         geminiKeyEditText.setText(AppSettings.getLocalGeminiApiKey(this));
@@ -66,7 +78,9 @@ public final class SettingsActivity extends AppCompatActivity {
         promptEditText.setText(AppSettings.getAiPrompt(this));
         debugModeSwitch.setChecked(AppSettings.isDebugMode(this));
         offlineModeEnabled = AppSettings.isOfflineMode(this);
+        selfJsonModeEnabled = AppSettings.isSelfJsonMode(this);
         updateOfflineSwitch(false);
+        updateSelfJsonSwitch(false);
 
         View settingsRoot = findViewById(R.id.settingsRoot);
         settingsRoot.setOnClickListener(v -> clearCurrentFocusAndSave());
@@ -111,6 +125,7 @@ public final class SettingsActivity extends AppCompatActivity {
             debugModeSwitch.setTextColor(primary);
         }
         styleOfflineSwitch(accent, stroke, card, night);
+        styleSelfJsonSwitch(accent, stroke, card, night);
         TextView offlineTitle = findViewById(R.id.settingsOfflineSimulationTitle);
         if (offlineTitle != null) {
             offlineTitle.setTextColor(primary);
@@ -118,6 +133,11 @@ public final class SettingsActivity extends AppCompatActivity {
         View offlineRow = findViewById(R.id.settingsOfflineSimulationRow);
         if (offlineRow != null) {
             offlineRow.setBackground(makeRoundRect(card, stroke, dp(18), dp(1)));
+        }
+
+        View selfJsonRow = findViewById(R.id.settingsSelfJsonModeRow);
+        if (selfJsonRow != null) {
+            selfJsonRow.setBackground(makeRoundRect(card, stroke, dp(18), dp(1)));
         }
 
         View promptCard = (View) promptEditText.getParent();
@@ -181,6 +201,39 @@ public final class SettingsActivity extends AppCompatActivity {
         offlineModeEnabled = !offlineModeEnabled;
         updateOfflineSwitch(true);
         saveSettings();
+    }
+
+    private void toggleSelfJsonMode() {
+        selfJsonModeEnabled = !selfJsonModeEnabled;
+        updateSelfJsonSwitch(true);
+        AppSettings.setSelfJsonMode(this, selfJsonModeEnabled);
+        saveSettings();
+    }
+
+    private void updateSelfJsonSwitch(boolean animate) {
+        if (selfJsonModeSwitchTrack == null || selfJsonModeSwitchThumb == null) {
+            return;
+        }
+        int trackFill = selfJsonModeEnabled ? selfJsonSwitchAccent : selfJsonSwitchOffTrack;
+        int thumbFill = selfJsonModeEnabled ? Color.WHITE : selfJsonSwitchOffThumb;
+        selfJsonModeSwitchTrack.setBackground(makeRoundRect(trackFill, selfJsonSwitchStroke, dp(17), dp(1)));
+        selfJsonModeSwitchThumb.setBackground(makeRoundRect(thumbFill, Color.TRANSPARENT, dp(14), 0));
+
+        float target = selfJsonModeEnabled ? dp(24) : 0;
+        if (animate) {
+            selfJsonModeSwitchThumb.animate().translationX(target).setDuration(160).start();
+        } else {
+            selfJsonModeSwitchThumb.setTranslationX(target);
+        }
+    }
+
+    private void styleSelfJsonSwitch(int accent, int stroke, int surface, boolean night) {
+        selfJsonSwitchAccent = accent;
+        selfJsonSwitchStroke = stroke;
+        selfJsonSwitchSurface = surface;
+        selfJsonSwitchOffTrack = night ? Color.parseColor("#FF3A3842") : Color.parseColor("#FFE3E0E8");
+        selfJsonSwitchOffThumb = night ? Color.parseColor("#FFE5E2E1") : Color.WHITE;
+        updateSelfJsonSwitch(false);
     }
 
     private void updateOfflineSwitch(boolean animate) {

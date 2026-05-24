@@ -23,6 +23,7 @@ final class AppSettings {
     private static final String KEY_DEBUG_MODE = "debug_mode";
     private static final String KEY_OFFLINE_MODE = "offline_mode";
     private static final String KEY_OFFLINE_SIMULATION_CONFIG = "offline_simulation_config";
+    private static final String KEY_SELF_JSON_MODE = "self_json_mode";
 
     private AppSettings() {
     }
@@ -83,6 +84,16 @@ final class AppSettings {
 
     static boolean isMainSettingsEntryHidden(Context context) {
         return getPrefs(context).getBoolean(KEY_MAIN_SETTINGS_ENTRY_HIDDEN, false);
+    }
+
+    static boolean isSelfJsonMode(Context context) {
+        return getPrefs(context).getBoolean(KEY_SELF_JSON_MODE, false);
+    }
+
+    static void setSelfJsonMode(Context context, boolean enabled) {
+        getPrefs(context).edit()
+                .putBoolean(KEY_SELF_JSON_MODE, enabled)
+                .apply();
     }
 
     static void hideMainSettingsEntry(Context context) {

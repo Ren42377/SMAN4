@@ -44,7 +44,7 @@ final class GeminiClient {
             List<ChatMessage> history,
             String pageContext,
             String mainPrompt,
-            WebViewSnapshotStore.Snapshot imageSnapshot,
+            List<WebViewSnapshotStore.Snapshot> images,
             int toolUseCount,
             Callback callback
     ) {
@@ -59,13 +59,13 @@ final class GeminiClient {
                 conn.setRequestProperty("Content-Type", "application/json");
                 conn.setRequestProperty("x-goog-api-key", config.apiKey);
                 conn.setDoOutput(true);
-                conn.setConnectTimeout(20000);
-                conn.setReadTimeout(30000);
+                conn.setConnectTimeout(30000);
+                conn.setReadTimeout(60000);
 
                 JSONObject body = new JSONObject();
-                body.put("contents", buildContents(history, pageContext, mainPrompt, imageSnapshot, toolUseCount));
+                body.put("contents", buildContents(history, pageContext, mainPrompt, images, toolUseCount));
                 JSONObject generationConfig = new JSONObject();
-                generationConfig.put("maxOutputTokens", 384);
+                generationConfig.put("maxOutputTokens", 4096);
                 body.put("generationConfig", generationConfig);
 
                 OutputStream os = conn.getOutputStream();
@@ -122,7 +122,12 @@ final class GeminiClient {
             WebViewSnapshotStore.Snapshot imageSnapshot,
             Callback callback
     ) {
-        generate(config, history, pageContext, mainPrompt, imageSnapshot, 0, callback);
+        java.util.ArrayList<WebViewSnapshotStore.Snapshot> imgs = null;
+        if (imageSnapshot != null) {
+            imgs = new java.util.ArrayList<>();
+            imgs.add(imageSnapshot);
+        }
+        generate(config, history, pageContext, mainPrompt, imgs, 0, callback);
     }
 
     static void generate(
@@ -132,14 +137,14 @@ final class GeminiClient {
             String mainPrompt,
             Callback callback
     ) {
-        generate(config, history, pageContext, mainPrompt, null, callback);
+        generate(config, history, pageContext, mainPrompt, (List<WebViewSnapshotStore.Snapshot>) null, 0, callback);
     }
 
     private static JSONArray buildContents(
             List<ChatMessage> history,
             String pageContext,
             String mainPrompt,
-            WebViewSnapshotStore.Snapshot imageSnapshot,
+            List<WebViewSnapshotStore.Snapshot> images,
             int toolUseCount
     ) throws Exception {
         JSONArray contents = new JSONArray();
@@ -147,22 +152,24 @@ final class GeminiClient {
             ChatMessage message = history.get(i);
             String text = message.text;
             if (i == history.size() - 1 && "user".equals(message.role)) {
-                text = buildUserPrompt(message.text, pageContext, mainPrompt, imageSnapshot != null, toolUseCount);
+                text = buildUserPrompt(message.text, pageContext, mainPrompt, images != null && !images.isEmpty(), toolUseCount);
             }
 
-            JSONObject part = new JSONObject();
-            part.put("text", text);
-
             JSONArray parts = new JSONArray();
-            parts.put(part);
-            if (i == history.size() - 1 && "user".equals(message.role) && imageSnapshot != null) {
-                JSONObject inlineData = new JSONObject();
-                inlineData.put("mime_type", imageSnapshot.mimeType);
-                inlineData.put("data", imageSnapshot.base64Data);
+            JSONObject textPart = new JSONObject();
+            textPart.put("text", text);
+            parts.put(textPart);
 
-                JSONObject imagePart = new JSONObject();
-                imagePart.put("inline_data", inlineData);
-                parts.put(imagePart);
+            if (i == history.size() - 1 && "user".equals(message.role) && images != null) {
+                for (WebViewSnapshotStore.Snapshot img : images) {
+                    JSONObject inlineData = new JSONObject();
+                    inlineData.put("mime_type", img.mimeType);
+                    inlineData.put("data", img.base64Data);
+
+                    JSONObject imagePart = new JSONObject();
+                    imagePart.put("inline_data", inlineData);
+                    parts.put(imagePart);
+                }
             }
 
             JSONObject content = new JSONObject();

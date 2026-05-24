@@ -211,6 +211,32 @@
             </ScrollView>
 
             <LinearLayout
+                android:id="@+id/geminiCommandMenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_gemini_command_menu"
+                android:orientation="vertical"
+                android:padding="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/btnGeminiCommandFoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_gemini_command_item"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:paddingLeft="10dp"
+                    android:paddingRight="10dp"
+                    android:text="/foto  Kirim gambar"
+                    android:textColor="#1F2937"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="42dp"
                 android:layout_marginTop="8dp"
@@ -237,10 +263,12 @@
                 <ImageButton
                     android:id="@+id/btnGeminiSend"
                     android:layout_width="42dp"
-                    android:layout_height="match_parent"
+                    android:layout_height="42dp"
                     android:layout_marginLeft="6dp"
-                    android:background="#00000000"
-                    android:padding="8dp"
+                    android:background="@drawable/bg_gemini_send_button"
+                    android:contentDescription="Kirim"
+                    android:padding="9dp"
+                    android:scaleType="center"
                     android:src="@drawable/ic_send_outline" />
             </LinearLayout>
         </LinearLayout>

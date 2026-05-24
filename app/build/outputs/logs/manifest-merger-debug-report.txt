@@ -1,20 +1,20 @@
 -- Merging decision tree log ---
 provider#androidx.core.content.FileProvider
-INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:63:9-71:20
+INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:69:9-77:20
 	android:grantUriPermissions
-		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:67:13-47
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:73:13-47
 	android:authorities
 		INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml
-		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:65:13-64
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:71:13-64
 	android:exported
-		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:66:13-37
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:72:13-37
 	android:name
-		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:64:13-62
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:70:13-62
 manifest
-ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:2:1-74:12
-INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:2:1-74:12
-INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:2:1-74:12
-INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:2:1-74:12
+ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:2:1-80:12
+INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:2:1-80:12
+INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:2:1-80:12
+INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:2:1-80:12
 MERGED from [com.google.android.material:material:1.9.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/2754ac1a2877a4ca8848e960fdcef586/transformed/material-1.9.0/AndroidManifest.xml:17:1-26:12
 MERGED from [androidx.appcompat:appcompat-resources:1.6.1] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/a413575be0788fd6d16c64871114f33a/transformed/jetified-appcompat-resources-1.6.1/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/707560d768de19da9a3de952793cefbc/transformed/constraintlayout-2.0.1/AndroidManifest.xml:2:1-11:12
@@ -142,8 +142,8 @@ ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidMani
 	android:name
 		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:23:18-53
 application
-ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:26:5-72:19
-INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:26:5-72:19
+ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:26:5-78:19
+INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:26:5-78:19
 MERGED from [com.google.android.material:material:1.9.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/2754ac1a2877a4ca8848e960fdcef586/transformed/material-1.9.0/AndroidManifest.xml:24:5-20
 MERGED from [com.google.android.material:material:1.9.0] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/2754ac1a2877a4ca8848e960fdcef586/transformed/material-1.9.0/AndroidManifest.xml:24:5-20
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] /data/data/com.termux/files/home/.gradle/caches/8.11.1/transforms/707560d768de19da9a3de952793cefbc/transformed/constraintlayout-2.0.1/AndroidManifest.xml:9:5-20
@@ -221,23 +221,27 @@ ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidMani
 	android:name
 		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:56:27-74
 service#id.web.bimasoft.sman4kotabengkuluv55.CleanupService
-ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:60:9-112
+ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:60:9-63:44
 	android:exported
-		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:60:85-109
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:62:13-37
+	android:stopWithTask
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:63:13-41
 	android:name
-		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:60:18-84
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:61:13-79
 service#id.web.bimasoft.sman4kotabengkuluv55.FloatingBubbleService
-ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:61:9-119
+ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:64:9-67:44
 	android:exported
-		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:61:92-116
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:66:13-37
+	android:stopWithTask
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:67:13-41
 	android:name
-		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:61:18-91
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:65:13-86
 meta-data#android.support.FILE_PROVIDER_PATHS
-ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:68:13-70:54
+ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:74:13-76:54
 	android:resource
-		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:70:17-51
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:76:17-51
 	android:name
-		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:69:17-67
+		ADDED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml:75:17-67
 uses-sdk
 INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from /storage/emulated/0/AndroidIDEProjects/SMAN4/app/src/main/AndroidManifest.xml

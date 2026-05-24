@@ -53,7 +53,7 @@ public final class ExamClientApp extends Application {
     }
 
     private void cleanupTools() {
-        ToolsNotificationHelper.cancel(this);
+        ToolsNotificationHelper.cancelAll(this);
         stopService(new Intent(this, FloatingBubbleService.class));
         stopService(new Intent(this, CleanupService.class));
     }
