@@ -13,23 +13,41 @@ final class AppSettings {
                     + "Jangan gunakan format bold atau teks tebal. "
                     + "Jangan gunakan bullet, strip, atau daftar berpoin. "
                     + "Gunakan teks biasa saja.";
+    static final String DEFAULT_GEMINI_MODEL = "gemini-flash-lite-latest";
 
     private static final String PREF_FILE = "app_settings";
     private static final String KEY_GEMINI_API_KEY = "gemini_api_key";
+    private static final String KEY_GEMINI_MODEL = "gemini_model";
     private static final String KEY_AI_PROMPT = "ai_prompt";
     private static final String KEY_AUTO_USERNAME = "auto_username";
     private static final String KEY_AUTO_PASSWORD = "auto_password";
     private static final String KEY_MAIN_SETTINGS_ENTRY_HIDDEN = "main_settings_entry_hidden";
-    private static final String KEY_DEBUG_MODE = "debug_mode";
     private static final String KEY_OFFLINE_MODE = "offline_mode";
     private static final String KEY_OFFLINE_SIMULATION_CONFIG = "offline_simulation_config";
     private static final String KEY_SELF_JSON_MODE = "self_json_mode";
+    private static final String KEY_AUTO_TOKEN = "auto_token";
 
     private AppSettings() {
     }
 
     static String getLocalGeminiApiKey(Context context) {
         return getPrefs(context).getString(KEY_GEMINI_API_KEY, "").trim();
+    }
+
+    static void setLocalGeminiApiKey(Context context, String apiKey) {
+        getPrefs(context).edit()
+                .putString(KEY_GEMINI_API_KEY, apiKey == null ? "" : apiKey.trim())
+                .apply();
+    }
+
+    static String getGeminiModel(Context context) {
+        return normalizeGeminiModel(getPrefs(context).getString(KEY_GEMINI_MODEL, DEFAULT_GEMINI_MODEL));
+    }
+
+    static void setGeminiModel(Context context, String model) {
+        getPrefs(context).edit()
+                .putString(KEY_GEMINI_MODEL, normalizeGeminiModel(model))
+                .apply();
     }
 
     static String getAiPrompt(Context context) {
@@ -46,10 +64,6 @@ final class AppSettings {
 
     static String getAutoPassword(Context context) {
         return getPrefs(context).getString(KEY_AUTO_PASSWORD, "");
-    }
-
-    static boolean isDebugMode(Context context) {
-        return getPrefs(context).getBoolean(KEY_DEBUG_MODE, false);
     }
 
     static boolean isOfflineMode(Context context) {
@@ -96,21 +110,40 @@ final class AppSettings {
                 .apply();
     }
 
+    static boolean isAutoTokenEnabled(Context context) {
+        return getPrefs(context).getBoolean(KEY_AUTO_TOKEN, false);
+    }
+
+    static void setAutoTokenEnabled(Context context, boolean enabled) {
+        getPrefs(context).edit()
+                .putBoolean(KEY_AUTO_TOKEN, enabled)
+                .apply();
+    }
+
     static void hideMainSettingsEntry(Context context) {
         getPrefs(context).edit()
                 .putBoolean(KEY_MAIN_SETTINGS_ENTRY_HIDDEN, true)
                 .apply();
     }
 
-    static void save(Context context, String apiKey, String aiPrompt, String autoUsername, String autoPassword, boolean debugMode, boolean offlineMode) {
+    static void save(Context context, String apiKey, String geminiModel, String aiPrompt, String autoUsername, String autoPassword, boolean offlineMode, boolean autoToken) {
         getPrefs(context).edit()
                 .putString(KEY_GEMINI_API_KEY, apiKey == null ? "" : apiKey.trim())
+                .putString(KEY_GEMINI_MODEL, normalizeGeminiModel(geminiModel))
                 .putString(KEY_AI_PROMPT, TextUtils.isEmpty(aiPrompt) ? DEFAULT_AI_PROMPT : aiPrompt.trim())
                 .putString(KEY_AUTO_USERNAME, autoUsername == null ? "" : autoUsername.trim())
                 .putString(KEY_AUTO_PASSWORD, autoPassword == null ? "" : autoPassword)
-                .putBoolean(KEY_DEBUG_MODE, debugMode)
                 .putBoolean(KEY_OFFLINE_MODE, offlineMode)
+                .putBoolean(KEY_AUTO_TOKEN, autoToken)
                 .apply();
+    }
+
+    static String normalizeGeminiModel(String model) {
+        String value = model == null ? "" : model.trim();
+        if (value.startsWith("models/")) {
+            value = value.substring("models/".length());
+        }
+        return value.isEmpty() ? DEFAULT_GEMINI_MODEL : value;
     }
 
     private static SharedPreferences getPrefs(Context context) {

@@ -164,6 +164,12 @@ public final class LicenseChecker {
         void onFailure(String errorType);
     }
 
+    public interface OnLicenseLookupResult {
+        void onFound(String licenseKey);
+        void onNotFound();
+        void onFailure(String errorType);
+    }
+
     // ================================================================
     // PUBLIC API
     // ================================================================
@@ -210,6 +216,14 @@ public final class LicenseChecker {
 
     /** Ambil device binding ID untuk backend lisensi. Prioritas utama adalah GAID. */
     public static String getDeviceId(Context ctx) {
+        String gaid = getAdvertisingId(ctx);
+        if (gaid != null) {
+            return gaid;
+        }
+        return getOrCreateInstallId(ctx);
+    }
+
+    private static String getAdvertisingId(Context ctx) {
         try {
             AdvertisingIdClient.Info info = AdvertisingIdClient.getAdvertisingIdInfo(ctx.getApplicationContext());
             if (info != null) {
@@ -219,16 +233,25 @@ public final class LicenseChecker {
                 }
             }
         } catch (Exception e) {
-            Log.w(TAG, "GAID unavailable, using install fallback: " + e.getClass().getSimpleName());
+            Log.w(TAG, "GAID unavailable: " + e.getClass().getSimpleName());
         }
-        return getOrCreateInstallId(ctx);
+        return null;
     }
 
-    /** Verifikasi license key ke Supabase (async, callback di main thread) */
+    /** Verifikasi cache license ke Supabase tanpa mengikat ulang device */
     public static void verify(Context ctx, String licenseKey, OnLicenseResult callback) {
+        requestLicense(ctx, licenseKey, "verify_license", false, callback);
+    }
+
+    /** Aktivasi manual license key dan izinkan binding device jika license belum dipakai */
+    public static void activate(Context ctx, String licenseKey, OnLicenseResult callback) {
+        requestLicense(ctx, licenseKey, "activate_license", true, callback);
+    }
+
+    private static void requestLicense(Context ctx, String licenseKey, String rpcName, boolean saveOnSuccess, OnLicenseResult callback) {
         final String baseUrl = d(_U);
         final String apiKey = d(_K);
-        final String rpcPath = d(_P);
+        final String rpcPath = d(_P).replace("verify_license", rpcName);
         final Context appCtx = ctx.getApplicationContext();
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -298,7 +321,9 @@ public final class LicenseChecker {
                 boolean success = result.optBoolean("success", false);
 
                 if (success) {
-                    saveLicense(appCtx, licenseKey.trim());
+                    if (saveOnSuccess) {
+                        saveLicense(appCtx, licenseKey.trim());
+                    }
                     mainHandler.post(callback::onSuccess);
                 } else {
                     String error = result.optString("error", "unknown");
@@ -307,6 +332,92 @@ public final class LicenseChecker {
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Verify exception: " + e.getClass().getSimpleName() + " - " + e.getMessage());
+                mainHandler.post(() -> callback.onFailure("network_error"));
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        });
+    }
+
+    public static void findLicenseByDevice(Context ctx, OnLicenseLookupResult callback) {
+        final String baseUrl = d(_U);
+        final String apiKey = d(_K);
+        final String rpcPath = d(_P).replace("verify_license", "find_license_by_device");
+        final Context appCtx = ctx.getApplicationContext();
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        Handler mainHandler = new Handler(Looper.getMainLooper());
+
+        executor.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                final String deviceId = getAdvertisingId(appCtx);
+                if (deviceId == null) {
+                    mainHandler.post(callback::onNotFound);
+                    return;
+                }
+                URL url = new URL(baseUrl + rpcPath);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setRequestProperty("apikey", apiKey);
+                conn.setRequestProperty("Authorization", "Bearer " + apiKey);
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(15000);
+
+                JSONObject body = new JSONObject();
+                body.put("p_device_id", deviceId);
+
+                OutputStream os = conn.getOutputStream();
+                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                os.flush();
+                os.close();
+
+                int code = conn.getResponseCode();
+                java.io.InputStream stream = (code >= 200 && code < 300)
+                        ? conn.getInputStream()
+                        : conn.getErrorStream();
+
+                if (stream == null) {
+                    mainHandler.post(() -> callback.onFailure("network_error"));
+                    return;
+                }
+
+                BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
+                StringBuilder response = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    response.append(line);
+                }
+                reader.close();
+
+                String responseStr = response.toString().trim();
+                if (responseStr.isEmpty()) {
+                    mainHandler.post(() -> callback.onFailure("network_error"));
+                    return;
+                }
+
+                JSONObject result = new JSONObject(responseStr);
+                if (result.optBoolean("success", false)) {
+                    String foundKey = result.optString("license_key", "").trim();
+                    if (!foundKey.isEmpty()) {
+                        saveLicense(appCtx, foundKey);
+                        mainHandler.post(() -> callback.onFound(foundKey));
+                    } else {
+                        mainHandler.post(callback::onNotFound);
+                    }
+                    return;
+                }
+
+                String error = result.optString("error", "not_found");
+                if ("not_found".equals(error)) {
+                    mainHandler.post(callback::onNotFound);
+                } else {
+                    mainHandler.post(() -> callback.onFailure(error));
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Lookup exception: " + e.getClass().getSimpleName() + " - " + e.getMessage());
                 mainHandler.post(() -> callback.onFailure("network_error"));
             } finally {
                 if (conn != null) conn.disconnect();

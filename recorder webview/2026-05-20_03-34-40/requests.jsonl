@@ -1,0 +1,10 @@
+{"time":"2026-05-19T20:34:40.606Z","url":"https:\/\/cbt-smanpa.sch.id\/","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-19T20:34:40.608Z","url":"https:\/\/cbt-smanpa.sch.id\/","method":"GET","status":"seen_legacy","mime":"","http_status":0}
+{"time":"2026-05-19T20:34:40.862Z","url":"https:\/\/cbtadmin.bimasoft.workers.dev\/?cbtindex=173&_=\/datatest","method":"OPTIONS","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-19T20:34:40.864Z","url":"https:\/\/cbtadmin.bimasoft.workers.dev\/?cbtindex=173&_=\/datatest","method":"GET","status":"seen_legacy","mime":"","http_status":0}
+{"time":"2026-05-19T20:34:40.868Z","url":"https:\/\/cbt-smanpa.sch.id\/favicon.ico","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-19T20:34:40.882Z","url":"https:\/\/cbt-smanpa.sch.id\/favicon.ico","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-19T20:34:40.905Z","url":"https:\/\/cbtadmin.bimasoft.workers.dev\/?cbtindex=173&_=\/datatest","method":"POST","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-19T20:34:40.907Z","url":"https:\/\/cbtadmin.bimasoft.workers.dev\/?cbtindex=173&_=\/datatest","method":"GET","status":"seen_legacy","mime":"","http_status":0}
+{"time":"2026-05-19T20:34:40.907Z","url":"https:\/\/cbt-smanpa.sch.id\/favicon.ico","method":"GET","status":"proxied","mime":"image\/x-icon","http_status":200,"file":"resources\/5e9bef647d286ff3ca97f7bf37aaef66f6cc97b8cb671a7c4b5490504684f637.ico"}
+{"time":"2026-05-19T20:34:40.916Z","url":"https:\/\/cbt-smanpa.sch.id\/favicon.ico","method":"GET","status":"proxied","mime":"image\/x-icon","http_status":200,"file":"resources\/5e9bef647d286ff3ca97f7bf37aaef66f6cc97b8cb671a7c4b5490504684f637.ico"}

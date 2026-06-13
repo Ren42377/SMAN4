@@ -21,6 +21,8 @@ final class OfflineSimulationConfig {
     String testDate;
     String testTime;
     String status;
+    boolean useToken;
+    String sessionToken;
     int durationMinutes;
     final ArrayList<Question> questions = new ArrayList<>();
 
@@ -48,6 +50,8 @@ final class OfflineSimulationConfig {
         config.testDate = "0000-00-00";
         config.testTime = "00:00";
         config.status = "AKTIF";
+        config.useToken = false;
+        config.sessionToken = "";
         config.durationMinutes = DEFAULT_DURATION_MINUTES;
         config.questions.add(defaultQuestion(1));
         return config;
@@ -84,6 +88,8 @@ final class OfflineSimulationConfig {
             config.testDate = object.optString("testDate", "0000-00-00");
             config.testTime = object.optString("testTime", "00:00");
             config.status = object.optString("status", "AKTIF");
+            config.useToken = object.optBoolean("useToken", false);
+            config.sessionToken = object.optString("sessionToken", "");
             config.durationMinutes = object.optInt("durationMinutes", DEFAULT_DURATION_MINUTES);
 
             JSONArray questionsArray = object.optJSONArray("questions");
@@ -138,6 +144,8 @@ final class OfflineSimulationConfig {
             object.put("testDate", nullToEmpty(testDate));
             object.put("testTime", nullToEmpty(testTime));
             object.put("status", nullToEmpty(status));
+            object.put("useToken", useToken);
+            object.put("sessionToken", nullToEmpty(sessionToken));
             object.put("durationMinutes", durationMinutes);
             JSONArray questionsArray = new JSONArray();
             for (Question question : questions) {
@@ -168,6 +176,7 @@ final class OfflineSimulationConfig {
         testDate = fallback(testDate, "0000-00-00");
         testTime = fallback(testTime, "00:00");
         status = fallback(status, "AKTIF");
+        sessionToken = trimToEmpty(sessionToken);
         durationMinutes = clamp(durationMinutes, 0, 240);
         normalizeQuestions(true);
     }
@@ -182,6 +191,7 @@ final class OfflineSimulationConfig {
         testDate = trimToEmpty(testDate);
         testTime = trimToEmpty(testTime);
         status = trimToEmpty(status);
+        sessionToken = trimToEmpty(sessionToken);
         durationMinutes = clamp(durationMinutes, 0, 240);
         normalizeQuestions(false);
     }

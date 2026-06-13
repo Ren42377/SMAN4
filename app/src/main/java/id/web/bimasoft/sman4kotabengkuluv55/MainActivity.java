@@ -216,11 +216,7 @@ public final class MainActivity extends AppCompatActivity {
         requestPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), isGranted -> {
                     Log.i("ARIA", "Notif permission result: " + isGranted);
-                    // Terlepas granted/denied, cek apakah sudah bisa lanjut
-                    if (hasAllPermissions()) {
-                        showMainContent();
-                    }
-                    // Jika ditolak, layar notifikasi tetap tampil agar bisa coba lagi
+                    proceedToPermissionFlow();
                 });
 
         // Launcher SYSTEM_ALERT_WINDOW (overlay)
@@ -228,12 +224,8 @@ public final class MainActivity extends AppCompatActivity {
         overlayPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(), result -> {
                     Log.i("ARIA", "Overlay permission result, canDraw=" + Settings.canDrawOverlays(this));
-                    if (hasAllPermissions()) {
-                        // Semua izin sudah lengkap, langsung ke halaman utama
-                        showMainContent();
-                    } else if (Settings.canDrawOverlays(this)) {
-                        // Overlay sudah OK, tapi notifikasi belum — tampilkan layar notifikasi
-                        showNotificationScreen();
+                    if (Settings.canDrawOverlays(this)) {
+                        proceedToPermissionFlow();
                     }
                     // Jika overlay masih belum diberikan, permissionContainer tetap tampil
                 });
@@ -265,9 +257,7 @@ public final class MainActivity extends AppCompatActivity {
         installerPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(), result -> {
                     Log.i("ARIA", "Installer permission result, canInstall=" + UpdateChecker.canInstallPackages(this));
-                    if (hasAllPermissions()) {
-                        showMainContent();
-                    }
+                    proceedToPermissionFlow();
                 });
 
         // Tombol verifikasi lisensi
@@ -386,13 +376,56 @@ public final class MainActivity extends AppCompatActivity {
      * Pertama cek lisensi, baru cek permission.
      */
     private void checkAndProceed() {
-        if (!LicenseChecker.isLicensed(this)) {
-            // Lisensi belum terverifikasi → tampilkan layar lisensi
-            showLicenseScreen();
+        String cachedKey = LicenseChecker.getCachedLicense(this);
+        if (cachedKey == null) {
+            lookupLicenseByDevice();
             return;
         }
-        // Lisensi sudah OK → lanjut ke permission flow
-        proceedToPermissionFlow();
+        verifyCachedLicenseBeforePermission(cachedKey);
+    }
+
+    private void verifyCachedLicenseBeforePermission(String key) {
+        LicenseChecker.verify(this, key, new LicenseChecker.OnLicenseResult() {
+            @Override
+            public void onSuccess() {
+                proceedToPermissionFlow();
+            }
+
+            @Override
+            public void onFailure(String errorType) {
+                if ("network_error".equals(errorType)) {
+                    proceedToPermissionFlow();
+                    return;
+                }
+
+                LicenseChecker.clearLicense(MainActivity.this);
+                showLicenseScreen();
+                showLicenseError("Lisensi Anda telah dicabut oleh Administrator");
+            }
+        });
+    }
+
+    private void lookupLicenseByDevice() {
+        LicenseChecker.findLicenseByDevice(this, new LicenseChecker.OnLicenseLookupResult() {
+            @Override
+            public void onFound(String licenseKey) {
+                Log.d("ARIA", "License lookup by device: FOUND");
+                proceedToPermissionFlow();
+            }
+
+            @Override
+            public void onNotFound() {
+                Log.d("ARIA", "License lookup by device: NOT_FOUND");
+                showLicenseScreen();
+            }
+
+            @Override
+            public void onFailure(String errorType) {
+                Log.w("ARIA", "License lookup by device failed: " + errorType);
+                showLicenseScreen();
+                showLicenseError(getString(R.string.license_error_network));
+            }
+        });
     }
 
     /** Tampilkan layar input license key (dari loading) */
@@ -414,7 +447,7 @@ public final class MainActivity extends AppCompatActivity {
         verifyLicenseBtn.setText(R.string.license_verifying);
         licenseErrorText.setVisibility(View.GONE);
 
-        LicenseChecker.verify(this, key, new LicenseChecker.OnLicenseResult() {
+        LicenseChecker.activate(this, key, new LicenseChecker.OnLicenseResult() {
             @Override
             public void onSuccess() {
                 verifyLicenseBtn.setEnabled(true);
@@ -610,6 +643,7 @@ public final class MainActivity extends AppCompatActivity {
 
     /** Tampilkan layar izin installer */
     private void showInstallerScreen() {
+        resetStartupIcon(installerContainer);
         View currentVisible = getVisibleContainer();
         if (currentVisible != null) {
             crossfadeContainers(currentVisible, installerContainer);
@@ -617,6 +651,19 @@ public final class MainActivity extends AppCompatActivity {
             installerContainer.setVisibility(View.VISIBLE);
             installerContainer.setAlpha(1f);
         }
+    }
+
+    private void resetStartupIcon(View container) {
+        if (!(container instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) container;
+        if (group.getChildCount() == 0) return;
+        View icon = group.getChildAt(0);
+        icon.setAlpha(1f);
+        icon.setScaleX(1f);
+        icon.setScaleY(1f);
+        icon.setRotation(0f);
+        icon.setTranslationX(0f);
+        icon.setTranslationY(0f);
     }
 
     private void showMainContent() {
@@ -967,6 +1014,7 @@ public final class MainActivity extends AppCompatActivity {
         ScrollView messageScroll = content.findViewById(R.id.broadcastMessageScroll);
         ImageButton whatsapp = content.findViewById(R.id.broadcastWhatsappButton);
         TextView okButton = content.findViewById(R.id.broadcastOkButton);
+        TextView holdHintText = content.findViewById(R.id.broadcastHoldHintText);
         View bellIcon = content.findViewById(R.id.broadcastBellIcon);
         String title = message.getTitle();
         titleView.setText(title == null || title.trim().isEmpty() ? getString(R.string.broadcast_title) : title.trim());
@@ -1001,7 +1049,7 @@ public final class MainActivity extends AppCompatActivity {
                 .setView(content)
                 .setCancelable(false)
                 .create();
-        okButton.setOnClickListener(v -> {});
+        okButton.setOnClickListener(v -> showBroadcastHoldHint(okButton, holdHintText));
         okButton.setOnLongClickListener(v -> {
             BroadcastChecker.markShown(MainActivity.this, message);
             dialog.dismiss();
@@ -1078,6 +1126,32 @@ public final class MainActivity extends AppCompatActivity {
         if (licenseErrorText != null) {
             licenseErrorText.setTextColor(night ? Color.parseColor("#FFFFB4AB") : Color.parseColor("#FFD32F2F"));
         }
+    }
+
+    private void showBroadcastHoldHint(View source, TextView hintText) {
+        if (source != null) {
+            source.performHapticFeedback(
+                    android.view.HapticFeedbackConstants.VIRTUAL_KEY,
+                    android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+            );
+        }
+        if (hintText == null) return;
+        hintText.animate().cancel();
+        hintText.setVisibility(View.VISIBLE);
+        hintText.setAlpha(0f);
+        hintText.setTranslationY(-dp(4));
+        hintText.setTranslationX(0f);
+        hintText.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(140)
+                .withEndAction(() -> {
+                    ObjectAnimator shake = ObjectAnimator.ofFloat(hintText, "translationX",
+                            0f, -dp(3), dp(3), -dp(2), dp(2), 0f);
+                    shake.setDuration(220);
+                    shake.start();
+                })
+                .start();
     }
 
     private void applyStartupPermissionTheme() {

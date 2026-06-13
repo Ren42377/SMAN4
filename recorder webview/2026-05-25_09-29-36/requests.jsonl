@@ -1,0 +1,17 @@
+{"time":"2026-05-25T02:29:36.579Z","url":"https:\/\/cbt-smanpa.sch.id\/","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:36.582Z","url":"https:\/\/cbt-smanpa.sch.id\/","method":"GET","status":"seen_legacy","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:36.760Z","url":"https:\/\/cdnjs.cloudflare.com\/ajax\/libs\/bootstrap-icons\/1.11.3\/font\/bootstrap-icons.min.css","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:36.760Z","url":"https:\/\/cdnjs.cloudflare.com\/ajax\/libs\/bootstrap\/4.6.2\/js\/bootstrap.bundle.min.js","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:36.758Z","url":"https:\/\/code.jquery.com\/jquery-3.7.1.slim.min.js","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:36.759Z","url":"https:\/\/cdn.datatables.net\/1.13.6\/js\/jquery.dataTables.min.js","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:36.768Z","url":"https:\/\/fonts.googleapis.com\/css2?family=Roboto:wght@400;700&display=swap","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:36.770Z","url":"https:\/\/fonts.googleapis.com\/css2?family=Roboto:wght@400;700&display=swap","method":"GET","status":"seen_legacy","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:36.775Z","url":"https:\/\/cdn.datatables.net\/1.13.6\/css\/jquery.dataTables.min.css","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:36.775Z","url":"https:\/\/cbt-smanpa.sch.id\/plugin.js","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:36.785Z","url":"https:\/\/cbt-smanpa.sch.id\/plugin.css","method":"GET","status":"seen","mime":"","http_status":0}
+{"time":"2026-05-25T02:29:37.077Z","url":"https:\/\/cdnjs.cloudflare.com\/ajax\/libs\/bootstrap-icons\/1.11.3\/font\/bootstrap-icons.min.css","method":"GET","status":"proxied","mime":"text\/css","http_status":200,"file":"resources\/1775227d1ab25071f87be6189fff45d1bc9d4f677802a0a76612dad7d7951311.css"}
+{"time":"2026-05-25T02:29:37.165Z","url":"https:\/\/code.jquery.com\/jquery-3.7.1.slim.min.js","method":"GET","status":"proxied","mime":"application\/javascript","http_status":200,"file":"resources\/61e9a1d04a35e295cd5c6240ce3eeed6f9fd23c28b208ad3b4d76b81f276be45.js"}
+{"time":"2026-05-25T02:29:37.494Z","url":"https:\/\/cdn.datatables.net\/1.13.6\/css\/jquery.dataTables.min.css","method":"GET","status":"proxied","mime":"text\/css","http_status":200,"file":"resources\/9f7a2d1ae7eecf28071e85a8bea76c85c761544e7811c17251f1652ec740c479.css"}
+{"time":"2026-05-25T02:29:37.582Z","url":"https:\/\/cbt-smanpa.sch.id\/plugin.css","method":"GET","status":"proxied","mime":"text\/css","http_status":200,"file":"resources\/9a90ef7e7301c7496992af2a59e78ea678242efbe3163dd242be70cdf8dc054d.css"}
+{"time":"2026-05-25T02:29:37.590Z","url":"https:\/\/cdnjs.cloudflare.com\/ajax\/libs\/bootstrap\/4.6.2\/js\/bootstrap.bundle.min.js","method":"GET","status":"proxied","mime":"application\/javascript","http_status":200,"file":"resources\/687a4e02626cf3857ff8f7f3bdf48071844c0b416e34440c7449b5d00e376ed6.js"}
+{"time":"2026-05-25T02:29:37.596Z","url":"https:\/\/cdn.datatables.net\/1.13.6\/js\/jquery.dataTables.min.js","method":"GET","status":"proxied","mime":"text\/javascript","http_status":200,"file":"resources\/77055c2f37cc45ebdb9b10340a4a88edcf499b85a8ba370ee4b76a88b2a58aa9.js"}

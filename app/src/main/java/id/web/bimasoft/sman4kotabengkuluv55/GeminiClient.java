@@ -152,7 +152,7 @@ final class GeminiClient {
             ChatMessage message = history.get(i);
             String text = message.text;
             if (i == history.size() - 1 && "user".equals(message.role)) {
-                text = buildUserPrompt(message.text, pageContext, mainPrompt, images != null && !images.isEmpty(), toolUseCount);
+                text = buildUserPrompt(message.text, pageContext, mainPrompt, images != null && !images.isEmpty());
             }
 
             JSONArray parts = new JSONArray();
@@ -184,14 +184,16 @@ final class GeminiClient {
             String userText,
             String pageContext,
             String mainPrompt,
-            boolean hasToolImage,
-            int toolUseCount
+            boolean hasToolImage
     ) {
         String context = pageContext == null ? "" : pageContext.trim();
         String promptRules = mainPrompt == null || mainPrompt.trim().isEmpty()
                 ? AppSettings.DEFAULT_AI_PROMPT
                 : mainPrompt.trim();
-        promptRules = promptRules + buildToolInstructions(hasToolImage, toolUseCount);
+        if (hasToolImage) {
+            promptRules = promptRules
+                    + "\n\nGambar WebView terbaru tersedia di pesan ini. Jawab langsung dari teks prompt user dan gambar tersebut";
+        }
         if (context.length() > 6000) {
             context = context.substring(0, 6000);
         }
@@ -207,22 +209,6 @@ final class GeminiClient {
                 + context
                 + "\n\nPertanyaan user:\n"
                 + userText;
-    }
-
-    private static String buildToolInstructions(boolean hasToolImage, int toolUseCount) {
-        if (!hasToolImage) {
-            return "\n\nJika pertanyaan user membutuhkan konteks WebView dan konteks teks WebView tidak jelas atau tidak cukup, balas hanya /foto tanpa kata lain. "
-                    + "Jangan gunakan /scale sebelum menerima gambar WebView";
-        }
-        if (toolUseCount <= 1) {
-            return "\n\nGambar WebView terbaru sudah tersedia di pesan ini. Jawab pertanyaan user dari teks dan gambar tersebut. "
-                    + "Jika gambar masih terlalu kecil atau belum jelas, boleh balas hanya /scale default, /scale max, atau /scale <0-75> tanpa kata lain. "
-                    + "Tool /scale akan menjalankan rangkaian scale, ambil foto, lalu mengembalikan WebView ke default secara otomatis. "
-                    + "Jangan meminta /foto lagi";
-        }
-        return "\n\nGambar WebView terbaru sudah tersedia di pesan ini dan tool sudah dipakai beberapa kali. "
-                + "Sekarang wajib berikan jawaban final terbaik dari teks dan gambar. "
-                + "Dilarang membalas /foto atau /scale lagi";
     }
 
     private static String extractText(JSONObject response) {
@@ -253,9 +239,6 @@ final class GeminiClient {
         if (value.startsWith("models/")) {
             value = value.substring("models/".length());
         }
-        if (value.isEmpty()) {
-            value = "gemini-2.5-flash";
-        }
-        return value;
+        return value.isEmpty() ? AppSettings.DEFAULT_GEMINI_MODEL : value;
     }
 }

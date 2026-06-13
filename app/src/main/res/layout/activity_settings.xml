@@ -34,6 +34,7 @@
                 app:tint="@color/settings_icon_tint" />
 
             <TextView
+                android:id="@+id/settingsTitleText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
@@ -41,6 +42,21 @@
                 android:textColor="@color/settings_text_primary"
                 android:textSize="20sp"
                 android:textStyle="normal" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/settingsTutorialBtn"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/tutorial_settings_title"
+                android:padding="8dp"
+                android:src="@drawable/ic_help_circle"
+                app:tint="@color/settings_icon_tint" />
         </LinearLayout>
 
         <ScrollView
@@ -82,6 +98,44 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:fontFamily="sans-serif"
+                    android:textColor="@color/settings_text_primary"
+                    android:textColorHint="@color/settings_text_hint"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/settingsGeminiKeyUrl"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/settings_gemini_key_url"
+                    android:textColor="@color/settings_text_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:layout_marginStart="4dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/settings_gemini_model"
+                    android:textColor="@color/settings_text_secondary"
+                    android:textSize="14sp"
+                    android:textStyle="normal" />
+
+                <EditText
+                    android:id="@+id/settingsGeminiModelEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_settings_input"
+                    android:hint="@string/settings_gemini_model_hint"
+                    android:inputType="text"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:fontFamily="sans-serif"
+                    android:singleLine="true"
                     android:textColor="@color/settings_text_primary"
                     android:textColorHint="@color/settings_text_hint"
                     android:textSize="16sp" />
@@ -207,7 +261,8 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="Mode Debug (Recorder)"
                     android:textColor="@color/settings_text_primary"
-                    android:textSize="16sp" />
+                    android:textSize="16sp"
+                    android:visibility="gone" />
 
                 <LinearLayout
                     android:id="@+id/settingsOfflineSimulationRow"
@@ -222,19 +277,33 @@
 
                     <TextView
                         android:id="@+id/settingsOfflineSimulationTitle"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:fontFamily="sans-serif-medium"
                         android:text="@string/offline_settings_title"
                         android:textColor="@color/settings_text_primary"
                         android:textSize="16sp" />
 
+                    <ImageButton
+                        android:id="@+id/settingsOfflineSimulationOpenButton"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="6dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/offline_settings_title"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_open_in_new"
+                        app:tint="@color/settings_icon_tint" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
                     <FrameLayout
                         android:id="@+id/settingsOfflineModeSwitchTrack"
                         android:layout_width="58dp"
                         android:layout_height="34dp"
-                        android:layout_marginEnd="8dp"
                         android:clickable="true"
                         android:contentDescription="@string/offline_settings_title"
                         android:focusable="true"
@@ -246,16 +315,6 @@
                             android:layout_height="28dp"
                             android:layout_gravity="center_vertical|start" />
                     </FrameLayout>
-
-                    <ImageButton
-                        android:id="@+id/settingsOfflineSimulationOpenButton"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/offline_settings_title"
-                        android:padding="10dp"
-                        android:src="@drawable/ic_open_in_new"
-                        app:tint="@color/settings_icon_tint" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -275,7 +334,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-medium"
-                        android:text="Jawab dengan JSON Sendiri"
+                        android:text="Auto : Export JSON"
                         android:textColor="@color/settings_text_primary"
                         android:textSize="16sp" />
 
@@ -284,12 +343,89 @@
                         android:layout_width="58dp"
                         android:layout_height="34dp"
                         android:clickable="true"
-                        android:contentDescription="Jawab dengan JSON Sendiri"
+                        android:contentDescription="Auto : Export JSON"
                         android:focusable="true"
                         android:padding="3dp">
 
                         <View
                             android:id="@+id/settingsSelfJsonModeSwitchThumb"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                        android:layout_gravity="center_vertical|start" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/settingsAutoTokenRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_settings_prompt_card"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="10dp">
+
+                    <TextView
+                        android:id="@+id/settingsAutoTokenTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/settings_auto_token"
+                        android:textColor="@color/settings_text_primary"
+                        android:textSize="16sp" />
+
+                    <FrameLayout
+                        android:id="@+id/settingsAutoTokenSwitchTrack"
+                        android:layout_width="58dp"
+                        android:layout_height="34dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/settings_auto_token"
+                        android:focusable="true"
+                        android:padding="3dp">
+
+                        <View
+                            android:id="@+id/settingsAutoTokenSwitchThumb"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:layout_gravity="center_vertical|start" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/settingsAutoNativeTouchRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_settings_prompt_card"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="10dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/settingsAutoNativeTouchTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Auto pakai sentuhan native"
+                        android:textColor="@color/settings_text_primary"
+                        android:textSize="16sp" />
+
+                    <FrameLayout
+                        android:id="@+id/settingsAutoNativeTouchSwitchTrack"
+                        android:layout_width="58dp"
+                        android:layout_height="34dp"
+                        android:clickable="true"
+                        android:contentDescription="Auto pakai sentuhan native"
+                        android:focusable="true"
+                        android:padding="3dp">
+
+                        <View
+                            android:id="@+id/settingsAutoNativeTouchSwitchThumb"
                             android:layout_width="28dp"
                             android:layout_height="28dp"
                             android:layout_gravity="center_vertical|start" />

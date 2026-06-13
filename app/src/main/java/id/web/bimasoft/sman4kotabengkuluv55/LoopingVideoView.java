@@ -2,6 +2,7 @@ package id.web.bimasoft.sman4kotabengkuluv55;
 
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
+import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
 import android.media.MediaPlayer;
 import android.util.AttributeSet;
@@ -14,6 +15,8 @@ public final class LoopingVideoView extends TextureView implements TextureView.S
     private int rawResId;
     private boolean autoPlay;
     private boolean prepared;
+    private int videoWidth;
+    private int videoHeight;
 
     public LoopingVideoView(Context context) {
         super(context);
@@ -67,6 +70,7 @@ public final class LoopingVideoView extends TextureView implements TextureView.S
 
     @Override
     public void onSurfaceTextureSizeChanged(SurfaceTexture surfaceTexture, int width, int height) {
+        updateVideoTransform();
     }
 
     @Override
@@ -94,8 +98,16 @@ public final class LoopingVideoView extends TextureView implements TextureView.S
             mediaPlayer.setVolume(0f, 0f);
             mediaPlayer.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
             afd.close();
+            mediaPlayer.setOnVideoSizeChangedListener((mp, width, height) -> {
+                videoWidth = width;
+                videoHeight = height;
+                updateVideoTransform();
+            });
             mediaPlayer.setOnPreparedListener(mp -> {
                 prepared = true;
+                videoWidth = mp.getVideoWidth();
+                videoHeight = mp.getVideoHeight();
+                updateVideoTransform();
                 mp.seekTo(0);
                 if (autoPlay) {
                     mp.start();
@@ -105,6 +117,26 @@ public final class LoopingVideoView extends TextureView implements TextureView.S
         } catch (Exception e) {
             releasePlayer();
         }
+    }
+
+    private void updateVideoTransform() {
+        int viewWidth = getWidth();
+        int viewHeight = getHeight();
+        if (viewWidth == 0 || viewHeight == 0 || videoWidth == 0 || videoHeight == 0) {
+            setTransform(new Matrix());
+            return;
+        }
+
+        float scale = Math.min((float) viewWidth / videoWidth, (float) viewHeight / videoHeight);
+        float scaledWidth = videoWidth * scale;
+        float scaledHeight = videoHeight * scale;
+        float dx = (viewWidth - scaledWidth) / 2f;
+        float dy = (viewHeight - scaledHeight) / 2f;
+
+        Matrix matrix = new Matrix();
+        matrix.setScale(scaledWidth / viewWidth, scaledHeight / viewHeight);
+        matrix.postTranslate(dx, dy);
+        setTransform(matrix);
     }
 
     private void releasePlayer() {

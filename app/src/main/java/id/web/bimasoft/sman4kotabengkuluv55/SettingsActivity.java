@@ -1,11 +1,19 @@
 package id.web.bimasoft.sman4kotabengkuluv55;
 
 import android.content.Intent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,20 +21,22 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.Switch;
 import android.widget.TextView;
 
 import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 public final class SettingsActivity extends AppCompatActivity {
     static final String ACTION_REFRESH_SETTINGS = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_REFRESH_SETTINGS";
+    private static final String PREF_TUTORIAL = "settings_tutorial";
+    private static final String KEY_SETTINGS_TUTORIAL_SHOWN = "settings_tutorial_v1_shown";
 
     private EditText geminiKeyEditText;
+    private EditText geminiModelEditText;
     private EditText autoUsernameEditText;
     private EditText autoPasswordEditText;
     private EditText promptEditText;
-    private Switch debugModeSwitch;
     private View offlineModeSwitchTrack;
     private View offlineModeSwitchThumb;
     private boolean offlineModeEnabled;
@@ -45,6 +55,21 @@ public final class SettingsActivity extends AppCompatActivity {
     private int selfJsonSwitchOffTrack;
     private int selfJsonSwitchOffThumb;
 
+    private View autoTokenSwitchTrack;
+    private View autoTokenSwitchThumb;
+    private boolean autoTokenEnabled;
+    private int autoTokenSwitchAccent;
+    private int autoTokenSwitchStroke;
+    private int autoTokenSwitchOffTrack;
+    private int autoTokenSwitchOffThumb;
+    private final TutorialHighlightView[] tutorialOverlayHolder = new TutorialHighlightView[1];
+    private final BroadcastReceiver settingsRefreshReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            refreshGeminiSettingsFromStorage();
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -56,31 +81,38 @@ public final class SettingsActivity extends AppCompatActivity {
         }
 
         geminiKeyEditText = findViewById(R.id.settingsGeminiKeyEditText);
+        geminiModelEditText = findViewById(R.id.settingsGeminiModelEditText);
         autoUsernameEditText = findViewById(R.id.settingsAutoUsernameEditText);
         autoPasswordEditText = findViewById(R.id.settingsAutoPasswordEditText);
         promptEditText = findViewById(R.id.settingsPromptEditText);
-        debugModeSwitch = findViewById(R.id.settingsDebugModeSwitch);
         offlineModeSwitchTrack = findViewById(R.id.settingsOfflineModeSwitchTrack);
         offlineModeSwitchThumb = findViewById(R.id.settingsOfflineModeSwitchThumb);
         selfJsonModeSwitchTrack = findViewById(R.id.settingsSelfJsonModeSwitchTrack);
         selfJsonModeSwitchThumb = findViewById(R.id.settingsSelfJsonModeSwitchThumb);
+        autoTokenSwitchTrack = findViewById(R.id.settingsAutoTokenSwitchTrack);
+        autoTokenSwitchThumb = findViewById(R.id.settingsAutoTokenSwitchThumb);
         findViewById(R.id.settingsBackBtn).setOnClickListener(v -> finish());
-        findViewById(R.id.settingsOfflineSimulationOpenButton).setOnClickListener(v ->
-                startActivity(new Intent(this, OfflineSimulationActivity.class))
-        );
+        findViewById(R.id.settingsTutorialBtn).setOnClickListener(v -> showSettingsTutorial());
+        findViewById(R.id.settingsGeminiKeyUrl).setOnClickListener(v -> openGeminiKeyUrl());
+        View.OnClickListener openOfflineSimulation = v -> startActivity(new Intent(this, OfflineSimulationActivity.class));
+        findViewById(R.id.settingsOfflineSimulationOpenButton).setOnClickListener(openOfflineSimulation);
+        findViewById(R.id.settingsOfflineSimulationTitle).setOnClickListener(openOfflineSimulation);
         offlineModeSwitchTrack.setOnClickListener(v -> toggleOfflineMode());
         selfJsonModeSwitchTrack.setOnClickListener(v -> toggleSelfJsonMode());
+        autoTokenSwitchTrack.setOnClickListener(v -> toggleAutoToken());
         applyAdaptiveTheme();
 
         geminiKeyEditText.setText(AppSettings.getLocalGeminiApiKey(this));
+        geminiModelEditText.setText(AppSettings.getGeminiModel(this));
         autoUsernameEditText.setText(AppSettings.getAutoUsername(this));
         autoPasswordEditText.setText(AppSettings.getAutoPassword(this));
         promptEditText.setText(AppSettings.getAiPrompt(this));
-        debugModeSwitch.setChecked(AppSettings.isDebugMode(this));
         offlineModeEnabled = AppSettings.isOfflineMode(this);
         selfJsonModeEnabled = AppSettings.isSelfJsonMode(this);
+        autoTokenEnabled = AppSettings.isAutoTokenEnabled(this);
         updateOfflineSwitch(false);
         updateSelfJsonSwitch(false);
+        updateAutoTokenSwitch(false);
 
         View settingsRoot = findViewById(R.id.settingsRoot);
         settingsRoot.setOnClickListener(v -> clearCurrentFocusAndSave());
@@ -91,9 +123,60 @@ public final class SettingsActivity extends AppCompatActivity {
             return false;
         });
         setupAutoSaveOnFocusLoss(geminiKeyEditText);
+        setupAutoSaveOnFocusLoss(geminiModelEditText);
         setupAutoSaveOnFocusLoss(autoUsernameEditText);
         setupAutoSaveOnFocusLoss(autoPasswordEditText);
         setupAutoSaveOnFocusLoss(promptEditText);
+        findViewById(R.id.settingsRoot).postDelayed(this::showSettingsTutorialIfNeeded, 420);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        IntentFilter filter = new IntentFilter(ACTION_REFRESH_SETTINGS);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(settingsRefreshReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(settingsRefreshReceiver, filter);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshGeminiSettingsFromStorage();
+    }
+
+    @Override
+    protected void onStop() {
+        try {
+            unregisterReceiver(settingsRefreshReceiver);
+        } catch (Exception ignored) {
+        }
+        super.onStop();
+    }
+
+    private void refreshGeminiSettingsFromStorage() {
+        if (geminiKeyEditText == null || geminiModelEditText == null) return;
+        String savedKey = AppSettings.getLocalGeminiApiKey(this);
+        if (!savedKey.equals(geminiKeyEditText.getText().toString())) {
+            geminiKeyEditText.setText(savedKey);
+        }
+        if (!geminiModelEditText.hasFocus()) {
+            String savedModel = AppSettings.getGeminiModel(this);
+            if (!savedModel.equals(geminiModelEditText.getText().toString())) {
+                geminiModelEditText.setText(savedModel);
+            }
+        }
+    }
+
+    private void openGeminiKeyUrl() {
+        if (Settings.canDrawOverlays(this)) {
+            Intent guideIntent = new Intent(this, FloatingBubbleService.class);
+            guideIntent.setAction(FloatingBubbleService.ACTION_SHOW_GEMINI_KEY_GUIDE);
+            startService(guideIntent);
+        }
+        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.settings_gemini_key_url))));
     }
 
     private void applyAdaptiveTheme() {
@@ -116,16 +199,19 @@ public final class SettingsActivity extends AppCompatActivity {
             applyTextAndIconColors(root, primary, secondary, accent);
         }
 
+        TextView geminiKeyUrl = findViewById(R.id.settingsGeminiKeyUrl);
+        if (geminiKeyUrl != null) {
+            geminiKeyUrl.setTextColor(accent);
+        }
         styleEditText(geminiKeyEditText, inputBg, stroke, primary, hint);
+        styleEditText(geminiModelEditText, inputBg, stroke, primary, hint);
         styleEditText(autoUsernameEditText, inputBg, stroke, primary, hint);
         styleEditText(autoPasswordEditText, inputBg, stroke, primary, hint);
         promptEditText.setTextColor(primary);
         promptEditText.setHintTextColor(hint);
-        if (debugModeSwitch != null) {
-            debugModeSwitch.setTextColor(primary);
-        }
         styleOfflineSwitch(accent, stroke, card, night);
         styleSelfJsonSwitch(accent, stroke, card, night);
+        styleAutoTokenSwitch(accent, stroke, night);
         TextView offlineTitle = findViewById(R.id.settingsOfflineSimulationTitle);
         if (offlineTitle != null) {
             offlineTitle.setTextColor(primary);
@@ -140,6 +226,11 @@ public final class SettingsActivity extends AppCompatActivity {
             selfJsonRow.setBackground(makeRoundRect(card, stroke, dp(18), dp(1)));
         }
 
+        View autoTokenRow = findViewById(R.id.settingsAutoTokenRow);
+        if (autoTokenRow != null) {
+            autoTokenRow.setBackground(makeRoundRect(card, stroke, dp(18), dp(1)));
+        }
+
         View promptCard = (View) promptEditText.getParent();
         if (promptCard != null) {
             promptCard.setBackground(makeRoundRect(card, stroke, dp(18), dp(1)));
@@ -151,6 +242,95 @@ public final class SettingsActivity extends AppCompatActivity {
         View back = findViewById(R.id.settingsBackBtn);
         if (back instanceof ImageButton) {
             ((ImageButton) back).setColorFilter(accent);
+        }
+        View tutorial = findViewById(R.id.settingsTutorialBtn);
+        if (tutorial instanceof ImageButton) {
+            ((ImageButton) tutorial).setColorFilter(accent);
+        }
+    }
+
+    private void showSettingsTutorialIfNeeded() {
+        SharedPreferences prefs = getSharedPreferences(PREF_TUTORIAL, MODE_PRIVATE);
+        if (prefs.getBoolean(KEY_SETTINGS_TUTORIAL_SHOWN, false)) {
+            return;
+        }
+        if (!isFreshInstall()) {
+            prefs.edit().putBoolean(KEY_SETTINGS_TUTORIAL_SHOWN, true).apply();
+            return;
+        }
+        prefs.edit().putBoolean(KEY_SETTINGS_TUTORIAL_SHOWN, true).apply();
+        showSettingsTutorial();
+    }
+
+    private void showSettingsTutorial() {
+        View root = findViewById(R.id.settingsRoot);
+        if (root == null) return;
+        root.post(() -> showHighlightTutorial(
+                buildTutorialStep(geminiKeyEditText, true, "Gemini Key", "Isi key agar Gemini dan Auto normal bisa meminta jawaban", "Ketuk popup untuk lanjut"),
+                buildTutorialStep(geminiModelEditText, true, "Gemini Model", "Ganti model jika model default sering error", "Ketuk popup untuk lanjut"),
+                buildTutorialStep(findViewById(R.id.settingsOfflineSimulationRow), true, "Use Local URL", "Teks di kiri membuka editor, toggle di kanan mengaktifkan mode lokal", "Ketuk popup untuk lanjut"),
+                buildTutorialStep(findViewById(R.id.settingsAutoTokenRow), true, "Auto Token", "Mengisi token ujian dari server dan menyimpan token saat tombol mulai ditekan", "Ketuk popup untuk lanjut"),
+                buildTutorialStep(autoUsernameEditText, true, "Auto Login", "Username dan password dipakai untuk login otomatis", "Ketuk popup untuk selesai")
+        ));
+    }
+
+    private TutorialHighlightView.Step buildTutorialStep(View target, boolean bar, String title, String body, String hint) {
+        ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        if (target == null || target.getWidth() == 0 || target.getHeight() == 0) {
+            target = findViewById(R.id.settingsTitleText);
+        }
+        int[] decorLocation = new int[2];
+        int[] targetLocation = new int[2];
+        decor.getLocationOnScreen(decorLocation);
+        target.getLocationOnScreen(targetLocation);
+        float centerX = targetLocation[0] - decorLocation[0] + (target.getWidth() / 2f);
+        float centerY = targetLocation[1] - decorLocation[1] + (target.getHeight() / 2f);
+        if (bar) {
+            return new TutorialHighlightView.Step(
+                    centerX,
+                    centerY,
+                    Math.max(dp(42), target.getWidth() + dp(18)),
+                    Math.max(dp(38), target.getHeight() + dp(18)),
+                    title,
+                    body,
+                    hint
+            );
+        }
+        return new TutorialHighlightView.Step(
+                centerX,
+                centerY,
+                Math.max(target.getWidth(), target.getHeight()) * 0.82f,
+                title,
+                body,
+                hint
+        );
+    }
+
+    private void showHighlightTutorial(TutorialHighlightView.Step... steps) {
+        ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        if (tutorialOverlayHolder[0] != null && tutorialOverlayHolder[0].getParent() instanceof ViewGroup) {
+            ((ViewGroup) tutorialOverlayHolder[0].getParent()).removeView(tutorialOverlayHolder[0]);
+        }
+        TutorialHighlightView overlay = new TutorialHighlightView(this, () -> {
+            if (tutorialOverlayHolder[0] != null && tutorialOverlayHolder[0].getParent() instanceof ViewGroup) {
+                ((ViewGroup) tutorialOverlayHolder[0].getParent()).removeView(tutorialOverlayHolder[0]);
+            }
+            tutorialOverlayHolder[0] = null;
+        }, steps);
+        tutorialOverlayHolder[0] = overlay;
+        decor.addView(overlay, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        overlay.start();
+    }
+
+    private boolean isFreshInstall() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return Math.abs(info.lastUpdateTime - info.firstInstallTime) < 2000L;
+        } catch (Exception e) {
+            return true;
         }
     }
 
@@ -210,6 +390,13 @@ public final class SettingsActivity extends AppCompatActivity {
         saveSettings();
     }
 
+    private void toggleAutoToken() {
+        autoTokenEnabled = !autoTokenEnabled;
+        updateAutoTokenSwitch(true);
+        AppSettings.setAutoTokenEnabled(this, autoTokenEnabled);
+        saveSettings();
+    }
+
     private void updateSelfJsonSwitch(boolean animate) {
         if (selfJsonModeSwitchTrack == null || selfJsonModeSwitchThumb == null) {
             return;
@@ -236,6 +423,14 @@ public final class SettingsActivity extends AppCompatActivity {
         updateSelfJsonSwitch(false);
     }
 
+    private void styleAutoTokenSwitch(int accent, int stroke, boolean night) {
+        autoTokenSwitchAccent = accent;
+        autoTokenSwitchStroke = stroke;
+        autoTokenSwitchOffTrack = night ? Color.parseColor("#FF3A3842") : Color.parseColor("#FFE3E0E8");
+        autoTokenSwitchOffThumb = night ? Color.parseColor("#FFE5E2E1") : Color.WHITE;
+        updateAutoTokenSwitch(false);
+    }
+
     private void updateOfflineSwitch(boolean animate) {
         if (offlineModeSwitchTrack == null || offlineModeSwitchThumb == null) {
             return;
@@ -250,6 +445,23 @@ public final class SettingsActivity extends AppCompatActivity {
             offlineModeSwitchThumb.animate().translationX(target).setDuration(160).start();
         } else {
             offlineModeSwitchThumb.setTranslationX(target);
+        }
+    }
+
+    private void updateAutoTokenSwitch(boolean animate) {
+        if (autoTokenSwitchTrack == null || autoTokenSwitchThumb == null) {
+            return;
+        }
+        int trackFill = autoTokenEnabled ? autoTokenSwitchAccent : autoTokenSwitchOffTrack;
+        int thumbFill = autoTokenEnabled ? Color.WHITE : autoTokenSwitchOffThumb;
+        autoTokenSwitchTrack.setBackground(makeRoundRect(trackFill, autoTokenSwitchStroke, dp(17), dp(1)));
+        autoTokenSwitchThumb.setBackground(makeRoundRect(thumbFill, Color.TRANSPARENT, dp(14), 0));
+
+        float target = autoTokenEnabled ? dp(24) : 0;
+        if (animate) {
+            autoTokenSwitchThumb.animate().translationX(target).setDuration(160).start();
+        } else {
+            autoTokenSwitchThumb.setTranslationX(target);
         }
     }
 
@@ -343,11 +555,12 @@ public final class SettingsActivity extends AppCompatActivity {
         AppSettings.save(
                 this,
                 geminiKeyEditText.getText().toString(),
+                geminiModelEditText.getText().toString(),
                 promptEditText.getText().toString(),
                 autoUsernameEditText.getText().toString(),
                 autoPasswordEditText.getText().toString(),
-                debugModeSwitch.isChecked(),
-                offlineModeEnabled
+                offlineModeEnabled,
+                autoTokenEnabled
         );
         GeminiConfigProvider.clearCache();
 

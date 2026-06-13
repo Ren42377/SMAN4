@@ -12,6 +12,7 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.PixelFormat;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -48,16 +49,14 @@ import java.util.List;
 public class FloatingBubbleService extends Service {
 
     static final String ACTION_RESET_BUBBLE = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_RESET_BUBBLE";
+    public static final String ACTION_SHOW_GEMINI_KEY_GUIDE = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_SHOW_GEMINI_KEY_GUIDE";
 
     private static final String ACTION_GET_WEBVIEW_TEXT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_GET_WEBVIEW_TEXT";
     private static final String ACTION_WEBVIEW_TEXT_RESULT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_WEBVIEW_TEXT_RESULT";
     private static final String ACTION_GET_WEBVIEW_IMAGE = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_GET_WEBVIEW_IMAGE";
     private static final String ACTION_WEBVIEW_IMAGE_RESULT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_WEBVIEW_IMAGE_RESULT";
-    private static final String ACTION_RUN_AUTO_LOGIN = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_RUN_AUTO_LOGIN";
-    private static final String ACTION_AUTO_LOGIN_RESULT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_AUTO_LOGIN_RESULT";
     private static final String EXTRA_WEBVIEW_TEXT = "webview_text";
     private static final String EXTRA_WEBVIEW_IMAGE_STATUS = "webview_image_status";
-    private static final String EXTRA_AUTO_LOGIN_STATUS = "auto_login_status";
     private static final int SCALE_STEP_DEFAULT = 0;
     private static final int SCALE_STEP_MAX = 75;
     private static final String TUTORIAL_PREF = "floating_tutorial";
@@ -66,9 +65,10 @@ public class FloatingBubbleService extends Service {
     private static final String KEY_SCALE_TUTORIAL_SHOWN = "scale_menu_v1_shown";
     private static final int WEBVIEW_TEXT_MODE_CONTEXT = 0;
     private static final int WEBVIEW_TEXT_MODE_PROMPT = 1;
-    private static final long GEMINI_DOUBLE_TAP_WINDOW_MS = 320L;
+    private static final long GEMINI_DOUBLE_TAP_WINDOW_MS = 260L;
 
     private WindowManager windowManager;
+    private int overlayLayoutFlag;
     private View bubbleView;
     private View bubbleCard;
     private View bubbleDimSpot;
@@ -98,6 +98,11 @@ public class FloatingBubbleService extends Service {
     private float menuBaseTranslationY = 0f;
     private int currentGeminiKeyboardLift = 0;
     private View tutorialOverlayView;
+    private View geminiKeyGuideContent;
+    private EditText geminiKeyGuideInput;
+    private TextView geminiKeyGuideStatus;
+    private boolean isGeminiKeyGuideVisible = false;
+    private boolean preferGeminiKeyGuideOnBubble = false;
 
     private View geminiChatContent;
     private LinearLayout geminiMessagesContainer;
@@ -114,29 +119,25 @@ public class FloatingBubbleService extends Service {
     private TextView scaleValueText;
     private boolean isScaleVisible = false;
 
-    private View autoContent;
-    private View autoActionContainer;
-    private android.widget.ProgressBar autoProgressBar;
-    private boolean isAutoVisible = false;
-
     private boolean isAutoRunning = false;
     private boolean isSelfJsonWaiting = false;
     private ImageView autoIcon;
-    private String autoJsonResult = null;
     private java.util.concurrent.ExecutorService autoExecutor;
     private final java.util.Map<String, WebViewSnapshotStore.Snapshot> autoImageCache = new java.util.HashMap<>();
+    private int currentAutoRunId = 0;
 
     private static final String SELF_JSON_SYSTEM_PROMPT =
             "Kamu adalah asisten ujian CBT. Jawablah soal-soal pilihan ganda berikut. "
                     + "WAJIB merespons HANYA dalam format JSON array: [{\"no\": 1, \"jawaban\": \"A\"}, ...]. "
-                    + "Jawaban harus dalam format JSON yang valid dan lengkap. "
-                    + "Jika tidak yakin dengan jawaban, tetap jawab dengan JSON array.";
+                    + "Setiap item hanya boleh berisi field no dan jawaban. "
+                    + "Field jawaban wajib satu huruf A, B, C, D, atau E. "
+                    + "Jangan balas data soal, penjelasan, markdown, atau field tambahan";
 
     public static final String ACTION_START_AUTO_SCRAPE = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_START_AUTO_SCRAPE";
     public static final String ACTION_AUTO_SCRAPE_RESULT = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_AUTO_SCRAPE_RESULT";
-    public static final String ACTION_APPLY_AUTO_ANSWERS = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_APPLY_AUTO_ANSWERS";
     public static final String ACTION_APPLY_SINGLE_ANSWER = "id.web.bimasoft.sman4kotabengkuluv55.ACTION_APPLY_SINGLE_ANSWER";
     public static final String EXTRA_AUTO_JSON = "auto_json";
+    public static final String EXTRA_AUTO_RUN_ID = "auto_run_id";
     private int geminiSendClickCount = 0;
     private long geminiSendLastClickTime = 0;
 
@@ -156,34 +157,16 @@ public class FloatingBubbleService extends Service {
     private Runnable pendingWebViewImageTimeout;
     private Runnable pendingGeminiSingleTapSend;
     private int geminiToolUseCount = 0;
-    private final Runnable autoLoginRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (!isAutoRunning) return;
-            Intent intent = new Intent(ACTION_RUN_AUTO_LOGIN);
-            intent.setPackage(getPackageName());
-            sendBroadcast(intent);
-            mainHandler.postDelayed(this, 1500);
-        }
-    };
-
     private final BroadcastReceiver webViewTextReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             if (intent == null || intent.getAction() == null) return;
             if (ACTION_AUTO_SCRAPE_RESULT.equals(intent.getAction())) {
                 String json = intent.getStringExtra(EXTRA_AUTO_JSON);
-                if (isAutoRunning) {
-                    processAutoScrapeResult(json);
-                } else {
-                    autoJsonResult = json;
-                    if (autoProgressBar != null) autoProgressBar.setVisibility(View.GONE);
-                    if (autoActionContainer != null) autoActionContainer.setVisibility(View.VISIBLE);
+                int runId = intent.getIntExtra(EXTRA_AUTO_RUN_ID, -1);
+                if (isCurrentAutoRun(runId)) {
+                    processAutoScrapeResult(json, runId);
                 }
-                return;
-            }
-            if (ACTION_AUTO_LOGIN_RESULT.equals(intent.getAction())) {
-                handleAutoLoginResult(intent.getStringExtra(EXTRA_AUTO_LOGIN_STATUS));
                 return;
             }
             if (ACTION_WEBVIEW_IMAGE_RESULT.equals(intent.getAction())) {
@@ -237,6 +220,9 @@ public class FloatingBubbleService extends Service {
         if (intent != null && ACTION_RESET_BUBBLE.equals(intent.getAction())) {
             resetBubbleToInitialPosition();
         }
+        if (intent != null && ACTION_SHOW_GEMINI_KEY_GUIDE.equals(intent.getAction())) {
+            mainHandler.postDelayed(this::showGeminiKeyGuide, 180);
+        }
         return START_STICKY;
     }
 
@@ -263,7 +249,7 @@ public class FloatingBubbleService extends Service {
         // Konversi dp ke pixel
         bubbleSize = (int) (60 * metrics.density);
         
-        int layoutFlag = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+        overlayLayoutFlag = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 : WindowManager.LayoutParams.TYPE_PHONE;
 
@@ -274,7 +260,7 @@ public class FloatingBubbleService extends Service {
         discardZoneParams = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
-                layoutFlag,
+                overlayLayoutFlag,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                 PixelFormat.TRANSLUCENT);
         discardZoneParams.gravity = Gravity.BOTTOM | Gravity.START;
@@ -287,7 +273,7 @@ public class FloatingBubbleService extends Service {
         bubbleParams = new WindowManager.LayoutParams(
                 bubbleSize,
                 bubbleSize,
-                layoutFlag,
+                overlayLayoutFlag,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
 
@@ -313,18 +299,17 @@ public class FloatingBubbleService extends Service {
         geminiStatusText = menuContainerView.findViewById(R.id.geminiStatusText);
         geminiCommandMenu = menuContainerView.findViewById(R.id.geminiCommandMenu);
         btnGeminiCommandFoto = menuContainerView.findViewById(R.id.btnGeminiCommandFoto);
+        geminiKeyGuideContent = menuContainerView.findViewById(R.id.geminiKeyGuideContent);
+        geminiKeyGuideInput = menuContainerView.findViewById(R.id.geminiKeyGuideInput);
+        geminiKeyGuideStatus = menuContainerView.findViewById(R.id.geminiKeyGuideStatus);
         scaleContent = menuContainerView.findViewById(R.id.scaleContent);
         scaleSlider = menuContainerView.findViewById(R.id.scaleSlider);
         scaleValueText = menuContainerView.findViewById(R.id.scaleValueText);
 
-        autoContent = menuContainerView.findViewById(R.id.autoContent);
-        autoActionContainer = menuContainerView.findViewById(R.id.autoActionContainer);
-        autoProgressBar = menuContainerView.findViewById(R.id.autoProgressBar);
-
         menuParams = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
-                layoutFlag,
+                overlayLayoutFlag,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
 
@@ -341,12 +326,12 @@ public class FloatingBubbleService extends Service {
         setupLoopingVideo(menuContainerView.findViewById(R.id.videoToolCopy), R.raw.copy, true);
         setupLoopingVideo(menuContainerView.findViewById(R.id.videoToolScale), R.raw.scale, true);
         setupLoopingVideo(menuContainerView.findViewById(R.id.videoToolGemini), R.raw.gemini, true);
-IntentFilter webTextFilter = new IntentFilter();
-webTextFilter.addAction(ACTION_WEBVIEW_TEXT_RESULT);
-webTextFilter.addAction(ACTION_WEBVIEW_IMAGE_RESULT);
-webTextFilter.addAction(ACTION_AUTO_LOGIN_RESULT);
-webTextFilter.addAction(ACTION_AUTO_SCRAPE_RESULT);
-if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        setupLoopingVideo(menuContainerView.findViewById(R.id.videoGeminiKeyGuide), R.raw.tutorial_gemini, true);
+        IntentFilter webTextFilter = new IntentFilter();
+        webTextFilter.addAction(ACTION_WEBVIEW_TEXT_RESULT);
+        webTextFilter.addAction(ACTION_WEBVIEW_IMAGE_RESULT);
+        webTextFilter.addAction(ACTION_AUTO_SCRAPE_RESULT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(webViewTextReceiver, webTextFilter, Context.RECEIVER_EXPORTED);
         } else {
             registerReceiver(webViewTextReceiver, webTextFilter);
@@ -355,7 +340,9 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         // Klik di area transparan: sub-panel kembali ke menu utama, menu utama menutup.
         menuContainerView.setOnClickListener(v -> {
             if (isMenuAnimating) return;
-            if (isGeminiChatVisible) {
+            if (isGeminiKeyGuideVisible) {
+                closeMenu();
+            } else if (isGeminiChatVisible) {
                 closeMenu();
             } else if (isScaleVisible) {
                 showToolMenuFromScale();
@@ -392,10 +379,19 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         });
 
         btnToolAuto.setOnClickListener(v -> {
+            boolean startingGeminiAuto = !isSelfJsonWaiting
+                    && !isAutoRunning
+                    && !AppSettings.isSelfJsonMode(this);
+            if (startingGeminiAuto && !ensureGeminiApiKeyOrOpenGuide()) {
+                return;
+            }
             toggleAutoMode();
         });
 
         btnToolAI.setOnClickListener(v -> {
+            if (!ensureGeminiApiKeyOrOpenGuide()) {
+                return;
+            }
             openGeminiChat();
         });
 
@@ -419,35 +415,15 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             sendWebViewScale(scaleStepToWebViewScale(step));
         });
 
-        View btnAutoBack = menuContainerView.findViewById(R.id.btnAutoBack);
-        View btnAutoStart = menuContainerView.findViewById(R.id.btnAutoStart);
-        View btnAutoCopy = menuContainerView.findViewById(R.id.btnAutoCopy);
-        View btnAutoPaste = menuContainerView.findViewById(R.id.btnAutoPaste);
-
-        btnAutoBack.setOnClickListener(v -> showToolMenuFromAuto());
-        btnAutoStart.setOnClickListener(v -> {
-            btnAutoStart.setVisibility(View.GONE);
-            autoProgressBar.setVisibility(View.VISIBLE);
-            startAutoScrape();
-        });
-        btnAutoCopy.setOnClickListener(v -> {
-            if (autoJsonResult != null) {
-                android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                android.content.ClipData clip = android.content.ClipData.newPlainText("Auto JSON", autoJsonResult);
-                clipboard.setPrimaryClip(clip);
-                android.widget.Toast.makeText(this, "JSON disalin!", android.widget.Toast.LENGTH_SHORT).show();
-            }
-        });
-        btnAutoPaste.setOnClickListener(v -> {
-            android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard.hasPrimaryClip() && clipboard.getPrimaryClip().getItemCount() > 0) {
-                String pastedText = clipboard.getPrimaryClip().getItemAt(0).getText().toString();
-                applyAutoAnswers(pastedText);
-            }
-        });
-
         View btnGeminiBack = menuContainerView.findViewById(R.id.btnGeminiBack);
         btnGeminiBack.setOnClickListener(v -> showToolMenuFromGemini());
+        View btnGeminiKeyGuideClose = menuContainerView.findViewById(R.id.btnGeminiKeyGuideClose);
+        if (btnGeminiKeyGuideClose != null) {
+            btnGeminiKeyGuideClose.setOnClickListener(v -> {
+                stopAfterMenuClose = true;
+                closeMenu();
+            });
+        }
         btnGeminiSend.setOnClickListener(v -> handleGeminiSendClick());
         if (btnGeminiCommandFoto != null) {
             btnGeminiCommandFoto.setOnClickListener(v -> insertGeminiPhotoCommand());
@@ -479,12 +455,12 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
             @Override
             public void afterTextChanged(android.text.Editable s) {
-                updateGeminiCommandMenu(s == null ? "" : s.toString());
+                updateGeminiCommandMenu(geminiInput.getText().toString());
             }
         });
         geminiInput.setOnFocusChangeListener((view, hasFocus) -> {
             if (hasFocus) {
-                updateGeminiCommandMenu(geminiInput.getText().toString());
+                hideGeminiCommandMenu();
                 mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 80);
                 mainHandler.postDelayed(this::scrollGeminiToBottom, 180);
                 mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 260);
@@ -494,6 +470,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 mainHandler.postDelayed(this::updateGeminiKeyboardAvoidance, 120);
             }
         });
+        setupGeminiKeyGuideInput();
 
         // 4. Touch Listener for Drag and Drop
         bubbleView.setOnTouchListener(new View.OnTouchListener() {
@@ -540,6 +517,11 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         if (isDiscardZoneActive) {
                             stopSelf();
                         } else if (!isMoved) {
+                            if (preferGeminiKeyGuideOnBubble) {
+                                isGeminiKeyGuideVisible = true;
+                                isGeminiChatVisible = false;
+                                isScaleVisible = false;
+                            }
                             openMenu();
                         } else {
                             snapToEdge();
@@ -560,6 +542,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
     private void openGeminiChat() {
         isGeminiChatVisible = true;
         isScaleVisible = false;
+        isGeminiKeyGuideVisible = false;
         setMenuFocusable(true);
         dismissTutorialOverlay(false);
 
@@ -569,12 +552,32 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         mainHandler.postDelayed(this::showGeminiTutorialIfNeeded, 360);
     }
 
+    private boolean ensureGeminiApiKeyOrOpenGuide() {
+        if (!AppSettings.getLocalGeminiApiKey(this).isEmpty()) {
+            return true;
+        }
+        android.widget.Toast.makeText(this, "Harap Ambil Key Gemini Terlebih Dahulu", android.widget.Toast.LENGTH_SHORT).show();
+        openGeminiKeyGuideUrl();
+        return false;
+    }
+
+    private void openGeminiKeyGuideUrl() {
+        showGeminiKeyGuide();
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.settings_gemini_key_url)));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(intent);
+        } catch (Exception ignored) {
+        }
+    }
+
     private void showToolMenuFromGemini() {
         hideKeyboard();
         hideGeminiCommandMenu();
         cancelPendingGeminiSingleTap();
         setMenuFocusable(false);
         isGeminiChatVisible = false;
+        isGeminiKeyGuideVisible = false;
         dismissTutorialOverlay(false);
         resetGeminiKeyboardAvoidance(true);
         fadeContent(geminiChatContent, morphMenuContent);
@@ -582,90 +585,165 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
     private void showToolMenuFromScale() {
         isScaleVisible = false;
+        isGeminiKeyGuideVisible = false;
         fadeContent(scaleContent, morphMenuContent);
     }
 
-    private void showToolMenuFromAuto() {
-        isAutoVisible = false;
-        fadeContent(autoContent, morphMenuContent);
+    private void setupGeminiKeyGuideInput() {
+        if (geminiKeyGuideInput == null) return;
+        geminiKeyGuideInput.setText(AppSettings.getLocalGeminiApiKey(this));
+        geminiKeyGuideInput.setSingleLine(true);
+        geminiKeyGuideInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        geminiKeyGuideInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        geminiKeyGuideInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                String value = s == null ? "" : s.toString().trim();
+                AppSettings.setLocalGeminiApiKey(FloatingBubbleService.this, value);
+                GeminiConfigProvider.clearCache();
+                sendBroadcast(new Intent(SettingsActivity.ACTION_REFRESH_SETTINGS).setPackage(getPackageName()));
+                if (geminiKeyGuideStatus != null) {
+                    geminiKeyGuideStatus.setText(value.isEmpty()
+                            ? getString(R.string.settings_gemini_key_guide_note)
+                            : getString(R.string.settings_gemini_key_guide_saved));
+                }
+                if (!value.isEmpty()) {
+                    preferGeminiKeyGuideOnBubble = false;
+                } else if (isGeminiKeyGuideVisible) {
+                    preferGeminiKeyGuideOnBubble = true;
+                }
+            }
+        });
     }
 
-    private void startAutoScrape() {
-        Intent intent = new Intent(ACTION_START_AUTO_SCRAPE);
-        intent.setPackage(getPackageName());
-        sendBroadcast(intent);
+    private void showGeminiKeyGuide() {
+        String apiKey = AppSettings.getLocalGeminiApiKey(this);
+        preferGeminiKeyGuideOnBubble = apiKey.isEmpty();
+        isGeminiKeyGuideVisible = true;
+        isGeminiChatVisible = false;
+        isScaleVisible = false;
+        hideGeminiCommandMenu();
+        cancelPendingGeminiSingleTap();
+        dismissTutorialOverlay(false);
+        resetGeminiKeyboardAvoidance(false);
+        setMenuFocusable(true);
+        if (geminiKeyGuideInput != null) {
+            if (!apiKey.equals(geminiKeyGuideInput.getText().toString())) {
+                geminiKeyGuideInput.setText(apiKey);
+            }
+            if (geminiKeyGuideStatus != null) {
+                geminiKeyGuideStatus.setText(apiKey.isEmpty()
+                        ? getString(R.string.settings_gemini_key_guide_note)
+                        : getString(R.string.settings_gemini_key_guide_saved));
+            }
+        }
+        if (menuContainerView != null && menuContainerView.getVisibility() == View.VISIBLE) {
+            if (geminiChatContent.getVisibility() == View.VISIBLE) {
+                fadeContent(geminiChatContent, geminiKeyGuideContent);
+            } else if (scaleContent != null && scaleContent.getVisibility() == View.VISIBLE) {
+                fadeContent(scaleContent, geminiKeyGuideContent);
+            } else {
+                fadeContent(morphMenuContent, geminiKeyGuideContent);
+            }
+            resizeMenuToActiveTarget();
+            return;
+        }
+        openMenu();
     }
 
-    private void applyAutoAnswers(String json) {
-        applyAutoAnswersWithDelay(json, 0);
+    private int nextAutoRunId() {
+        currentAutoRunId++;
+        if (currentAutoRunId <= 0) {
+            currentAutoRunId = 1;
+        }
+        return currentAutoRunId;
     }
 
-    private void applyAutoAnswersWithDelay(String json, int startIndex) {
-        Intent intent = new Intent(ACTION_APPLY_AUTO_ANSWERS);
-        intent.setPackage(getPackageName());
-        intent.putExtra(EXTRA_AUTO_JSON, json);
-        intent.putExtra("start_index", startIndex);
-        sendBroadcast(intent);
-        android.widget.Toast.makeText(this, "Memasukkan jawaban", android.widget.Toast.LENGTH_SHORT).show();
+    private boolean isCurrentAutoRun(int runId) {
+        return isAutoRunning && runId > 0 && runId == currentAutoRunId;
     }
 
-    private void applyAnswersOneByOne(String json) {
-        try {
-            org.json.JSONArray answers = new org.json.JSONArray(json);
-            applyNextAnswer(answers, 0);
-        } catch (Exception e) {
-            android.widget.Toast.makeText(this, "Format jawaban tidak valid", android.widget.Toast.LENGTH_SHORT).show();
+    private void stopAutoModeIfCurrent(int runId) {
+        if (runId == currentAutoRunId) {
+            stopAutoMode();
         }
     }
 
-    private void applyNextAnswer(org.json.JSONArray answers, int index) {
-        if (index >= answers.length()) {
-            // Semua jawaban sudah diterapkan
-            android.widget.Toast.makeText(this, "Semua soal telah dijawab!", android.widget.Toast.LENGTH_SHORT).show();
-            if (isSelfJsonWaiting) {
-                isSelfJsonWaiting = false;
-                if (autoIcon != null) {
-                    autoIcon.setImageResource(R.drawable.ic_tool_auto);
-                    startAutoIdleFloat();
-                }
-            } else {
-                stopAutoMode();
+    private void startAutoScrape(int runId) {
+        Intent intent = new Intent(ACTION_START_AUTO_SCRAPE);
+        intent.setPackage(getPackageName());
+        intent.putExtra(EXTRA_AUTO_RUN_ID, runId);
+        sendBroadcast(intent);
+    }
+
+    private void applyAnswersOneByOne(String json, int runId) {
+        if (!isCurrentAutoRun(runId)) return;
+        try {
+            org.json.JSONArray answers = new org.json.JSONArray(json);
+            if (answers.length() == 0) {
+                throw new org.json.JSONException("empty answers");
             }
+            applyNextAnswer(answers, 0, runId);
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Format jawaban tidak valid", android.widget.Toast.LENGTH_SHORT).show();
+            stopAutoModeIfCurrent(runId);
+        }
+    }
+
+    private static final long AUTO_ANSWER_DELAY_MS = 800L;
+
+    private String normalizeAutoAnswer(String value) {
+        if (value == null) return null;
+        String text = value.toUpperCase().trim();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= 'A' && c <= 'E') {
+                return String.valueOf(c);
+            }
+        }
+        return null;
+    }
+
+    private void applyNextAnswer(org.json.JSONArray answers, int index, int runId) {
+        if (!isCurrentAutoRun(runId)) return;
+        if (index >= answers.length()) {
+            stopAutoModeIfCurrent(runId);
             return;
         }
 
         try {
             org.json.JSONObject answer = answers.getJSONObject(index);
-            int targetIndex = index;
-            String ans = null;
+            int targetIndex = answer.getInt("no") - 1;
+            String ans = answer.getString("jawaban");
 
-            // Cari jawaban untuk nomor ini
-            if (answer.has("no")) {
-                targetIndex = answer.getInt("no") - 1;
+            String normalizedAnswer = normalizeAutoAnswer(ans);
+            if (normalizedAnswer == null) {
+                throw new org.json.JSONException("invalid answer");
             }
-            if (answer.has("jawaban")) ans = answer.getString("jawaban");
-            else if (answer.has("answer")) ans = answer.getString("answer");
+            final int finalTargetIndex = targetIndex;
+            final String finalAns = normalizedAnswer;
 
-            if (ans != null) {
-                final int finalTargetIndex = targetIndex;
-                final String finalAns = ans.toUpperCase().trim();
+            Intent intent = new Intent(ACTION_APPLY_SINGLE_ANSWER);
+            intent.setPackage(getPackageName());
+            intent.putExtra("target_index", finalTargetIndex);
+            intent.putExtra("answer", finalAns);
+            intent.putExtra(EXTRA_AUTO_RUN_ID, runId);
+            sendBroadcast(intent);
 
-                Intent intent = new Intent(ACTION_APPLY_SINGLE_ANSWER);
-                intent.setPackage(getPackageName());
-                intent.putExtra("target_index", finalTargetIndex);
-                intent.putExtra("answer", finalAns);
-                sendBroadcast(intent);
-
-                android.widget.Toast.makeText(this, "Menjawab soal " + (index + 1) + "/" + answers.length(), android.widget.Toast.LENGTH_SHORT).show();
-            }
-
-            // Delay 800ms sebelum jawaban berikutnya
             final int nextIndex = index + 1;
-            mainHandler.postDelayed(() -> applyNextAnswer(answers, nextIndex), 800);
+            mainHandler.postDelayed(() -> applyNextAnswer(answers, nextIndex, runId), AUTO_ANSWER_DELAY_MS);
 
         } catch (Exception e) {
-            // Skip this answer, continue to next
-            mainHandler.postDelayed(() -> applyNextAnswer(answers, index + 1), 800);
+            android.widget.Toast.makeText(this, "Format jawaban tidak valid", android.widget.Toast.LENGTH_SHORT).show();
+            stopAutoModeIfCurrent(runId);
         }
     }
 
@@ -681,6 +759,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             android.widget.Toast.makeText(this, "Proses dihentikan", android.widget.Toast.LENGTH_SHORT).show();
         } else {
             isAutoRunning = true;
+            int runId = nextAutoRunId();
             boolean selfJsonMode = AppSettings.isSelfJsonMode(this);
             if (selfJsonMode) {
                 if (autoIcon != null) autoIcon.setImageResource(R.drawable.ic_auto_paste);
@@ -688,7 +767,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 if (autoIcon != null) autoIcon.setImageResource(R.drawable.ic_auto_pause);
             }
             playAutoToggleScale();
-            startAutoFlow();
+            startAutoFlow(runId);
         }
     }
 
@@ -696,15 +775,41 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard.hasPrimaryClip() && clipboard.getPrimaryClip().getItemCount() > 0) {
             String pastedText = clipboard.getPrimaryClip().getItemAt(0).getText().toString();
-            // Ekstrak JSON dari respons AI
-            String cleanJson = extractJsonFromResponse(pastedText);
-            // Terapkan jawaban satu per satu dengan delay
-            applyAnswersOneByOne(cleanJson);
-            android.widget.Toast.makeText(this, "Jawaban diterapkan dari clipboard!", android.widget.Toast.LENGTH_SHORT).show();
+            String cleanJson;
+            try {
+                cleanJson = extractStrictAnswerJson(pastedText);
+            } catch (Exception e) {
+                android.widget.Toast.makeText(this, "Format jawaban tidak valid", android.widget.Toast.LENGTH_SHORT).show();
+                isSelfJsonWaiting = true;
+                isAutoRunning = false;
+                if (autoIcon != null) {
+                    autoIcon.setImageResource(R.drawable.ic_auto_paste);
+                    autoIcon.setTranslationX(0f);
+                    autoIcon.setRotation(0f);
+                    autoIcon.setScaleX(1f);
+                    autoIcon.setScaleY(1f);
+                    autoIcon.setTranslationY(0f);
+                }
+                return;
+            }
+            isSelfJsonWaiting = false;
+            isAutoRunning = true;
+            int runId = nextAutoRunId();
+            if (autoIcon != null) {
+                autoIcon.setImageResource(R.drawable.ic_auto_pause);
+                autoIcon.setTranslationX(0f);
+                autoIcon.setRotation(0f);
+                autoIcon.setScaleX(1f);
+                autoIcon.setScaleY(1f);
+                autoIcon.setTranslationY(0f);
+            }
+            playAutoToggleScale();
+            applyAnswersOneByOne(cleanJson, runId);
         } else {
             android.widget.Toast.makeText(this, "Clipboard kosong", android.widget.Toast.LENGTH_SHORT).show();
             // Reset state dan kembalikan ke idle
             isSelfJsonWaiting = false;
+            currentAutoRunId++;
             if (autoIcon != null) {
                 autoIcon.setImageResource(R.drawable.ic_tool_auto);
                 startAutoIdleFloat();
@@ -712,27 +817,52 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         }
     }
 
-    private String extractJsonFromResponse(String text) {
+    private String extractStrictAnswerJson(String text) throws org.json.JSONException {
         if (text == null || text.isEmpty()) {
-            return "[]";
+            throw new org.json.JSONException("empty response");
         }
-        // Cari JSON array di dalam teks
-        if (text.contains("[") && text.contains("]")) {
-            int start = text.indexOf("[");
-            int end = text.lastIndexOf("]") + 1;
-            return text.substring(start, end);
+        if (!text.contains("[") || !text.contains("]")) {
+            throw new org.json.JSONException("missing array");
         }
-        return "[]";
+        int start = text.indexOf("[");
+        int end = text.lastIndexOf("]") + 1;
+        org.json.JSONArray rawAnswers = new org.json.JSONArray(text.substring(start, end));
+        if (rawAnswers.length() == 0) {
+            throw new org.json.JSONException("empty array");
+        }
+
+        org.json.JSONArray normalizedAnswers = new org.json.JSONArray();
+        for (int i = 0; i < rawAnswers.length(); i++) {
+            org.json.JSONObject rawAnswer = rawAnswers.getJSONObject(i);
+            if (rawAnswer.length() != 2 || !rawAnswer.has("no") || !rawAnswer.has("jawaban")) {
+                throw new org.json.JSONException("invalid answer object");
+            }
+
+            int no = rawAnswer.getInt("no");
+            if (no <= 0) {
+                throw new org.json.JSONException("invalid number");
+            }
+
+            String answer = normalizeAutoAnswer(rawAnswer.getString("jawaban"));
+            if (answer == null || rawAnswer.getString("jawaban").trim().length() != 1) {
+                throw new org.json.JSONException("invalid answer");
+            }
+
+            org.json.JSONObject normalizedAnswer = new org.json.JSONObject();
+            normalizedAnswer.put("no", no);
+            normalizedAnswer.put("jawaban", answer);
+            normalizedAnswers.put(normalizedAnswer);
+        }
+        return normalizedAnswers.toString();
     }
 
-    private void startAutoFlow() {
-        if (!isAutoRunning) return;
-        android.widget.Toast.makeText(this, "Memulai", android.widget.Toast.LENGTH_SHORT).show();
-        startAutoScrape();
+    private void startAutoFlow(int runId) {
+        if (!isCurrentAutoRun(runId)) return;
+        startAutoScrape(runId);
     }
 
-    private void processAutoScrapeResult(String json) {
-        if (!isAutoRunning) return;
+    private void processAutoScrapeResult(String json, int runId) {
+        if (!isCurrentAutoRun(runId)) return;
 
         boolean selfJsonMode = AppSettings.isSelfJsonMode(this);
 
@@ -746,18 +876,15 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     startAutoIdleFloat();
                 }
             }
-            stopAutoMode();
+            stopAutoModeIfCurrent(runId);
             return;
         }
 
         if (selfJsonMode) {
             // Mode JSON Sendiri: langsung salin ke clipboard dengan system prompt
-            processSelfJsonMode(json);
+            processSelfJsonMode(json, runId);
             return;
         }
-
-        // Mode normal: kirim ke Gemini API
-        android.widget.Toast.makeText(this, "Mengunduh gambar", android.widget.Toast.LENGTH_SHORT).show();
 
         if (autoExecutor == null || autoExecutor.isShutdown()) {
             autoExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -781,25 +908,28 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
                 autoImageCache.clear();
                 for (String url : urls) {
-                    if (!isAutoRunning) return;
+                    if (!isCurrentAutoRun(runId)) return;
                     downloadAndCacheImage(url);
                 }
 
-                if (!isAutoRunning) return;
-                mainHandler.post(() -> sendToGeminiForAuto(json));
+                if (!isCurrentAutoRun(runId)) return;
+                mainHandler.post(() -> {
+                    if (isCurrentAutoRun(runId)) {
+                        sendToGeminiForAuto(json, runId);
+                    }
+                });
 
             } catch (Exception e) {
                 mainHandler.post(() -> {
                     android.widget.Toast.makeText(this, "Gagal memproses soal", android.widget.Toast.LENGTH_SHORT).show();
-                    stopAutoMode();
+                    stopAutoModeIfCurrent(runId);
                 });
             }
         });
     }
 
-    private void processSelfJsonMode(String jsonSoal) {
-        if (!isAutoRunning) return;
-        android.widget.Toast.makeText(this, "Menyimpan JSON sendiri", android.widget.Toast.LENGTH_SHORT).show();
+    private void processSelfJsonMode(String jsonSoal, int runId) {
+        if (!isCurrentAutoRun(runId)) return;
 
         // Buat JSON dengan system prompt yang menjelaskan format yang diharapkan
         String fullContent = SELF_JSON_SYSTEM_PROMPT + "\n\n" +
@@ -813,12 +943,10 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         // Set state menunggu - jangan stopAutoMode, biarkan ikon tetap tempel
         isSelfJsonWaiting = true;
         isAutoRunning = false;
-        stopAutoLoginLoop();
-
         mainHandler.post(() -> {
-            android.widget.Toast.makeText(this, "JSON + instruksi disalin ke clipboard!", android.widget.Toast.LENGTH_SHORT).show();
             // Ikon tempel tetap tampil, autoIdleFloat tidak dijalankan
             if (autoIcon != null) {
+                autoIcon.setImageResource(R.drawable.ic_auto_paste);
                 autoIcon.setTranslationX(0f);
                 autoIcon.setRotation(0f);
                 autoIcon.setScaleX(1f);
@@ -859,21 +987,29 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         } catch (Exception ignored) {}
     }
 
-    private void sendToGeminiForAuto(String jsonSoal) {
-        if (!isAutoRunning) return;
-        android.widget.Toast.makeText(this, "Menghubungkan Gemini", android.widget.Toast.LENGTH_SHORT).show();
+    private void fallbackToManualAuto(String jsonSoal, int runId) {
+        if (!isCurrentAutoRun(runId)) return;
+        android.widget.Toast.makeText(
+                FloatingBubbleService.this,
+                "Gagal mendapatkan jawaban\nHarap berikan salinan soal kepada ChatGPT, Gemini, atau Claude. Lalu tempelkan kembali di menu Auto",
+                android.widget.Toast.LENGTH_LONG
+        ).show();
+        processSelfJsonMode(jsonSoal, runId);
+    }
+
+    private void sendToGeminiForAuto(String jsonSoal, int runId) {
+        if (!isCurrentAutoRun(runId)) return;
 
         if (geminiConfig == null) {
             GeminiConfigProvider.fetch(this, new GeminiConfigProvider.Callback() {
                 @Override
                 public void onSuccess(GeminiConfigProvider.Config config) {
                     geminiConfig = config;
-                    sendToGeminiForAuto(jsonSoal);
+                    sendToGeminiForAuto(jsonSoal, runId);
                 }
                 @Override
                 public void onFailure(String error) {
-                    android.widget.Toast.makeText(FloatingBubbleService.this, "Gagal memuat API Key", android.widget.Toast.LENGTH_SHORT).show();
-                    stopAutoMode();
+                    fallbackToManualAuto(jsonSoal, runId);
                 }
             });
             return;
@@ -883,7 +1019,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         String systemPrompt = "Kamu adalah asisten ujian CBT. Jawablah soal-soal pilihan ganda berikut berdasarkan teks dan gambar yang diberikan. " +
                 "Konteks gambar disisipkan sebagai URL di dalam teks soal. " +
                 "WAJIB merespons HANYA dalam format JSON array: [{\"no\": 1, \"jawaban\": \"A\"}, ...]. " +
-                "Kamu boleh menjawab sebagian nomor saja jika tidak yakin, namun format harus tetap JSON array.";
+                "Setiap item hanya boleh berisi field no dan jawaban, dan jawaban wajib satu huruf A, B, C, D, atau E";
         
         history.add(new GeminiClient.ChatMessage("user", "Berikut adalah data soal dalam format JSON:\n" + jsonSoal + "\n\nJawablah sekarang."));
 
@@ -892,48 +1028,33 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         GeminiClient.generate(geminiConfig, history, null, systemPrompt, images, 0, new GeminiClient.Callback() {
             @Override
             public void onSuccess(String text) {
-                if (!isAutoRunning) return;
+                if (!isCurrentAutoRun(runId)) return;
                 try {
-                    // Extract JSON if Gemini adds markdown or fluff
-                    String cleanJson = text;
-                    if (text.contains("[") && text.contains("]")) {
-                        cleanJson = text.substring(text.indexOf("["), text.lastIndexOf("]") + 1);
-                    }
-                    // Jawaban diterapkan satu per satu dengan delay
-                    applyAnswersOneByOne(cleanJson);
+                    String cleanJson = extractStrictAnswerJson(text);
+                    applyAnswersOneByOne(cleanJson, runId);
                 } catch (Exception e) {
-                    android.widget.Toast.makeText(FloatingBubbleService.this, "Gagal menjawab soal", android.widget.Toast.LENGTH_SHORT).show();
-                    stopAutoMode();
+                    fallbackToManualAuto(jsonSoal, runId);
                 }
             }
 
             @Override
             public void onFailure(String error) {
-                if (!isAutoRunning) return;
-                android.widget.Toast.makeText(FloatingBubbleService.this, "Gemini API Error: " + error, android.widget.Toast.LENGTH_SHORT).show();
-                stopAutoMode();
+                if (!isCurrentAutoRun(runId)) return;
+                fallbackToManualAuto(jsonSoal, runId);
             }
         });
     }
 
-    private void startAutoLoginLoop() {
-        mainHandler.removeCallbacks(autoLoginRunnable);
-        autoLoginRunnable.run();
-    }
-
-    private void stopAutoLoginLoop() {
-        mainHandler.removeCallbacks(autoLoginRunnable);
-    }
-
     private void stopAutoMode() {
+        currentAutoRunId++;
         isAutoRunning = false;
+        isSelfJsonWaiting = false;
         if (autoExecutor != null) {
             autoExecutor.shutdownNow();
             autoExecutor = null;
         }
         autoImageCache.clear();
-        stopAutoLoginLoop();
-        if (!isSelfJsonWaiting && autoIcon != null) {
+        if (autoIcon != null) {
             autoIcon.setImageResource(R.drawable.ic_tool_auto);
             autoIcon.setTranslationX(0f);
             autoIcon.setRotation(0f);
@@ -941,13 +1062,6 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             autoIcon.setScaleY(1f);
             autoIcon.setTranslationY(0f);
             startAutoIdleFloat();
-        }
-    }
-
-    private void handleAutoLoginResult(String status) {
-        if (!isAutoRunning || status == null) return;
-        if ("clicked".equals(status) || "missing_credentials".equals(status)) {
-            stopAutoMode();
         }
     }
 
@@ -1224,20 +1338,39 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
         ImageButton sendButton = (ImageButton) btnGeminiSend;
         sendButton.setImageResource(R.drawable.ic_send_outline);
+        updateGeminiSendTint();
         sendButton.setOnTouchListener((v, event) -> {
+            if (!v.isEnabled()) {
+                return false;
+            }
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
-                    v.animate().scaleX(1.08f).scaleY(1.08f).setDuration(90).start();
-                    fadeGeminiSendIcon(sendButton, R.drawable.ic_send_filled);
+                    v.animate().scaleX(1.08f).scaleY(1.08f).alpha(0.62f).setDuration(90).start();
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
-                    fadeGeminiSendIcon(sendButton, R.drawable.ic_send_outline);
+                    v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(120).start();
                     break;
             }
             return false;
         });
+    }
+
+    private void setGeminiSendEnabled(boolean enabled) {
+        if (btnGeminiSend == null) return;
+        btnGeminiSend.setEnabled(enabled);
+        btnGeminiSend.animate().cancel();
+        btnGeminiSend.setAlpha(1f);
+        btnGeminiSend.setScaleX(1f);
+        btnGeminiSend.setScaleY(1f);
+        updateGeminiSendTint();
+    }
+
+    private void updateGeminiSendTint() {
+        if (btnGeminiSend instanceof ImageButton) {
+            int color = btnGeminiSend.isEnabled() ? Color.parseColor("#FF111111") : Color.parseColor("#FF9E9E9E");
+            ((ImageButton) btnGeminiSend).setColorFilter(color);
+        }
     }
 
     private void fadeGeminiSendIcon(ImageButton sendButton, int iconResId) {
@@ -1340,7 +1473,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         isGeminiSending = true;
         geminiToolUseCount = 0;
         pendingToolWebViewText = null;
-        btnGeminiSend.setEnabled(false);
+        setGeminiSendEnabled(false);
 
         if (geminiConfig == null) {
             queuedPromptForConfig = prompt;
@@ -1379,7 +1512,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         isGeminiSending = true;
         geminiToolUseCount = 0;
         pendingToolWebViewText = null;
-        btnGeminiSend.setEnabled(false);
+        setGeminiSendEnabled(false);
 
         if (geminiConfig == null) {
             queuedWebViewPromptRequest = true;
@@ -1602,7 +1735,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         queuedWebViewPromptRequest = false;
         geminiToolUseCount = 0;
         isGeminiSending = false;
-        btnGeminiSend.setEnabled(true);
+        setGeminiSendEnabled(true);
     }
 
     private void removeLastUserHistory() {
@@ -2031,6 +2164,53 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         animator.start();
     }
 
+    private int getActiveMenuWidth() {
+        if (isGeminiKeyGuideVisible) {
+            return Math.min(screenWidth - dp(32), dp(420));
+        }
+        return dp(180);
+    }
+
+    private int getActiveMenuHeight() {
+        if (isGeminiKeyGuideVisible) {
+            return dp(272);
+        }
+        return dp(300);
+    }
+
+    private void resizeMenuToActiveTarget() {
+        if (menuCard == null) return;
+        ViewGroup.LayoutParams params = menuCard.getLayoutParams();
+        int targetWidth = getActiveMenuWidth();
+        int targetHeight = getActiveMenuHeight();
+        float density = getResources().getDisplayMetrics().density;
+        float edgeMargin = 16 * density;
+        float verticalEdgeMargin = 72 * density;
+        float targetX = menuCard.getTranslationX();
+        float targetY = menuCard.getTranslationY();
+        if (targetX + targetWidth > screenWidth - edgeMargin) {
+            targetX = screenWidth - targetWidth - edgeMargin;
+        }
+        if (targetX < edgeMargin) {
+            targetX = edgeMargin;
+        }
+        if (targetY + targetHeight > screenHeight - verticalEdgeMargin) {
+            targetY = screenHeight - targetHeight - verticalEdgeMargin;
+        }
+        if (targetY < verticalEdgeMargin) {
+            targetY = verticalEdgeMargin;
+        }
+        params.width = targetWidth;
+        params.height = targetHeight;
+        menuCard.setLayoutParams(params);
+        menuCard.animate()
+                .translationX(targetX)
+                .translationY(targetY)
+                .setDuration(180)
+                .start();
+        menuBaseTranslationY = targetY;
+    }
+
     private void openMenu() {
         if (isMenuAnimating || menuContainerView.getVisibility() == View.VISIBLE) return;
         isMenuAnimating = true;
@@ -2040,39 +2220,38 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         bubbleView.setAlpha(1f);
         bubbleView.setVisibility(View.VISIBLE);
         menuContainerView.setVisibility(View.VISIBLE);
-        setMenuFocusable(isGeminiChatVisible);
+        setMenuFocusable(isGeminiChatVisible || isGeminiKeyGuideVisible);
 
-        if (isGeminiChatVisible) {
+        if (isGeminiKeyGuideVisible) {
+            morphMenuContent.setVisibility(View.GONE);
+            geminiChatContent.setVisibility(View.GONE);
+            if (scaleContent != null) scaleContent.setVisibility(View.GONE);
+            geminiKeyGuideContent.setVisibility(View.VISIBLE);
+            geminiKeyGuideContent.setAlpha(0f);
+        } else if (isGeminiChatVisible) {
             morphMenuContent.setVisibility(View.GONE);
             if (scaleContent != null) scaleContent.setVisibility(View.GONE);
-            if (autoContent != null) autoContent.setVisibility(View.GONE);
+            if (geminiKeyGuideContent != null) geminiKeyGuideContent.setVisibility(View.GONE);
             geminiChatContent.setVisibility(View.VISIBLE);
             geminiChatContent.setAlpha(0f);
         } else if (isScaleVisible) {
             morphMenuContent.setVisibility(View.GONE);
             geminiChatContent.setVisibility(View.GONE);
-            if (autoContent != null) autoContent.setVisibility(View.GONE);
+            if (geminiKeyGuideContent != null) geminiKeyGuideContent.setVisibility(View.GONE);
             scaleContent.setVisibility(View.VISIBLE);
             scaleContent.setAlpha(0f);
-        } else if (isAutoVisible) {
-            morphMenuContent.setVisibility(View.GONE);
-            geminiChatContent.setVisibility(View.GONE);
-            if (scaleContent != null) scaleContent.setVisibility(View.GONE);
-            autoContent.setVisibility(View.VISIBLE);
-            autoContent.setAlpha(0f);
         } else {
             if (scaleContent != null) scaleContent.setVisibility(View.GONE);
-            if (autoContent != null) autoContent.setVisibility(View.GONE);
             geminiChatContent.setVisibility(View.GONE);
+            if (geminiKeyGuideContent != null) geminiKeyGuideContent.setVisibility(View.GONE);
             morphMenuContent.setVisibility(View.VISIBLE);
             morphMenuContent.setAlpha(0f);
         }
 
         float density = getResources().getDisplayMetrics().density;
         
-        // Ukuran menu (persegi panjang ke bawah)
-        int menuWidth = (int) (180 * density);
-        int menuHeight = (int) (300 * density);
+        int menuWidth = getActiveMenuWidth();
+        int menuHeight = getActiveMenuHeight();
         
         // Kompensasi layout_margin="2dp" pada bubbleView agar tidak blink
         int marginPx = (int) (2 * density);
@@ -2142,9 +2321,9 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             } else {
                 bubbleView.setAlpha(0f);
                 morphBubbleIcon.setAlpha(0f);
-                if (isGeminiChatVisible) geminiChatContent.setAlpha((fraction - 0.5f) * 2f);
+                if (isGeminiKeyGuideVisible) geminiKeyGuideContent.setAlpha((fraction - 0.5f) * 2f);
+                else if (isGeminiChatVisible) geminiChatContent.setAlpha((fraction - 0.5f) * 2f);
                 else if (isScaleVisible) scaleContent.setAlpha((fraction - 0.5f) * 2f);
-                else if (isAutoVisible) autoContent.setAlpha((fraction - 0.5f) * 2f);
                 else morphMenuContent.setAlpha((fraction - 0.5f) * 2f);
             }
         });
@@ -2165,15 +2344,17 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 morphBubbleIcon.setAlpha(0f);
                 bubbleView.setAlpha(1f);
                 bubbleView.setVisibility(View.GONE);
-                if (isGeminiChatVisible) geminiChatContent.setAlpha(1f);
+                if (isGeminiKeyGuideVisible) geminiKeyGuideContent.setAlpha(1f);
+                else if (isGeminiChatVisible) geminiChatContent.setAlpha(1f);
                 else if (isScaleVisible) scaleContent.setAlpha(1f);
-                else if (isAutoVisible) autoContent.setAlpha(1f);
                 else morphMenuContent.setAlpha(1f);
                 isMenuAnimating = false;
                 if (menuAnimator == animation) {
                     menuAnimator = null;
                 }
-                if (isGeminiChatVisible) {
+                if (isGeminiKeyGuideVisible) {
+                    setMenuFocusable(true);
+                } else if (isGeminiChatVisible) {
                     updateGeminiKeyboardAvoidance();
                     showGeminiTutorialIfNeeded();
                 } else if (!isScaleVisible) {
@@ -2187,9 +2368,29 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
     private void closeMenu() {
         if (isMenuAnimating || menuContainerView.getVisibility() != View.VISIBLE) return;
+        if (isGeminiKeyGuideVisible && geminiKeyGuideContent != null && geminiKeyGuideContent.getAlpha() > 0.05f) {
+            isMenuAnimating = true;
+            dismissTutorialOverlay(false);
+            hideKeyboard();
+            setMenuFocusable(false);
+            resetGeminiKeyboardAvoidance(false);
+            geminiKeyGuideContent.animate().cancel();
+            geminiKeyGuideContent.animate()
+                    .alpha(0f)
+                    .setDuration(110)
+                    .withEndAction(() -> {
+                        isMenuAnimating = false;
+                        closeMenu();
+                    })
+                    .start();
+            return;
+        }
         isMenuAnimating = true;
         dismissTutorialOverlay(false);
-        if (isGeminiChatVisible) {
+        if (isGeminiKeyGuideVisible) {
+            hideKeyboard();
+            setMenuFocusable(false);
+        } else if (isGeminiChatVisible) {
             hideGeminiCommandMenu();
             cancelPendingGeminiSingleTap();
             hideKeyboard();
@@ -2198,9 +2399,6 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         resetGeminiKeyboardAvoidance(false);
 
         float density = getResources().getDisplayMetrics().density;
-        int menuWidth = (int) (180 * density);
-        int menuHeight = (int) (300 * density);
-        
         int marginPx = (int) (2 * density);
         int finalSize = bubbleSize - (2 * marginPx);
 
@@ -2211,6 +2409,8 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         float targetY = bubbleParams.y + marginPx;
         
         android.view.ViewGroup.LayoutParams params = menuCard.getLayoutParams();
+        int menuWidth = Math.max(params.width, finalSize);
+        int menuHeight = Math.max(params.height, finalSize);
         bubbleView.animate().cancel();
         bubbleView.setAlpha(0f);
         bubbleView.setVisibility(View.VISIBLE);
@@ -2239,15 +2439,15 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             
             // Fast cross-fade reversed
             if (fraction < 0.5f) {
-                if (isGeminiChatVisible) geminiChatContent.setAlpha(1f - (fraction * 2f));
+                if (isGeminiKeyGuideVisible) geminiKeyGuideContent.setAlpha(1f - (fraction * 2f));
+                else if (isGeminiChatVisible) geminiChatContent.setAlpha(1f - (fraction * 2f));
                 else if (isScaleVisible) scaleContent.setAlpha(1f - (fraction * 2f));
-                else if (isAutoVisible) autoContent.setAlpha(1f - (fraction * 2f));
                 else morphMenuContent.setAlpha(1f - (fraction * 2f));
                 morphBubbleIcon.setAlpha(0f);
             } else {
-                if (isGeminiChatVisible) geminiChatContent.setAlpha(0f);
+                if (isGeminiKeyGuideVisible) geminiKeyGuideContent.setAlpha(0f);
+                else if (isGeminiChatVisible) geminiChatContent.setAlpha(0f);
                 else if (isScaleVisible) scaleContent.setAlpha(0f);
-                else if (isAutoVisible) autoContent.setAlpha(0f);
                 else morphMenuContent.setAlpha(0f);
                 bubbleView.setAlpha((fraction - 0.5f) * 2f);
                 morphBubbleIcon.setAlpha(0f);
@@ -2263,6 +2463,9 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 bubbleView.setVisibility(View.VISIBLE);
                 bubbleView.setAlpha(1f);
                 currentGeminiKeyboardLift = 0;
+                if (isGeminiKeyGuideVisible && !preferGeminiKeyGuideOnBubble) {
+                    isGeminiKeyGuideVisible = false;
+                }
                 if (stopAfterMenuClose) {
                     stopAfterMenuClose = false;
                     stopSelf();
@@ -2290,7 +2493,6 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             mainHandler.removeCallbacks(pendingWebViewTimeout);
             pendingWebViewTimeout = null;
         }
-        stopAutoLoginLoop();
         cancelPendingGeminiSingleTap();
         if (menuAnimator != null) {
             menuAnimator.cancel();

@@ -10,22 +10,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
 
-    <queries>
-        <package android:name="com.lwi.android.flapps" />
-        <package android:name="com.lwi.android.flappsfull" />
-        <package android:name="com.lwi.android.flapps.docs" />
-        <package android:name="com.lwi.android.flapps.pdf" />
-        <package android:name="com.batman.floatingapps" />
-        <package android:name="com.fooview.android.fooview" />
-        <package android:name="com.xpp.tubeAssistant" />
-        <package android:name="com.jsvmsoft.stickynotes" />
-        <package android:name="com.tools.lgv30.floatingbar" />
-        <package android:name="com.xpp.floatbrowser" />
-    </queries>
-
     <application
         android:name=".ExamClientApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:appComponentFactory="androidx.core.app.CoreComponentFactory"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"

@@ -34,12 +34,28 @@
                 app:tint="@color/settings_icon_tint" />
 
             <TextView
+                android:id="@+id/offlineSettingsTitleText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:text="@string/offline_settings_title"
                 android:textColor="@color/settings_text_primary"
                 android:textSize="20sp" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/offlineTutorialBtn"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/offline_tutorial_title"
+                android:padding="8dp"
+                android:src="@drawable/ic_help_circle"
+                app:tint="@color/settings_icon_tint" />
         </LinearLayout>
 
         <ScrollView
@@ -60,10 +76,17 @@
                 android:paddingEnd="16dp"
                 android:paddingBottom="28dp">
 
+                <Button
+                    android:id="@+id/offlineTemplateButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="@string/offline_template" />
+
                 <EditText
                     android:id="@+id/offlineUsernameEditText"
                     android:layout_width="match_parent"
                     android:layout_height="54dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_settings_input"
                     android:hint="@string/offline_username"
                     android:inputType="text"
@@ -123,6 +146,58 @@
                     android:background="@drawable/bg_settings_input"
                     android:hint="@string/offline_subtest"
                     android:inputType="textCapSentences"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textColor="@color/settings_text_primary"
+                    android:textColorHint="@color/settings_text_hint"
+                    android:textSize="16sp" />
+
+                <LinearLayout
+                    android:id="@+id/offlineTokenRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_settings_input"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        android:id="@+id/offlineUseTokenLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/offline_use_token"
+                        android:textColor="@color/settings_text_primary"
+                        android:textSize="16sp" />
+
+                    <FrameLayout
+                        android:id="@+id/offlineUseTokenSwitchTrack"
+                        android:layout_width="58dp"
+                        android:layout_height="34dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/offline_use_token"
+                        android:focusable="true"
+                        android:padding="3dp">
+
+                        <View
+                            android:id="@+id/offlineUseTokenSwitchThumb"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:layout_gravity="center_vertical|start" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/offlineSessionTokenEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_settings_input"
+                    android:hint="@string/offline_session_token"
+                    android:inputType="text"
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:textColor="@color/settings_text_primary"

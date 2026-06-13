@@ -1,6 +1,8 @@
 package id.web.bimasoft.sman4kotabengkuluv55;
 
 import android.content.res.Configuration;
+import android.content.pm.PackageInfo;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -10,6 +12,7 @@ import android.text.InputFilter;
 import android.text.TextWatcher;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -20,11 +23,16 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public final class OfflineSimulationActivity extends AppCompatActivity {
+    private static final String PREF_TUTORIAL = "offline_tutorial";
+    private static final String KEY_OFFLINE_TUTORIAL_SHOWN = "offline_tutorial_v1_shown";
+
     private EditText usernameEditText;
     private EditText fullNameEditText;
     private EditText subjectCodeEditText;
@@ -32,22 +40,34 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
     private EditText subtestEditText;
     private EditText testDateEditText;
     private EditText testTimeEditText;
+    private View useTokenSwitchTrack;
+    private View useTokenSwitchThumb;
+    private EditText sessionTokenEditText;
     private EditText durationEditText;
     private EditText questionCountEditText;
     private TextView questionCountErrorTextView;
     private TextView questionPositionTextView;
     private Button prevQuestionButton;
     private Button nextQuestionButton;
+    private Button templateButton;
     private LinearLayout questionsContainer;
     private OfflineSimulationConfig config;
     private final ArrayList<QuestionForm> questionForms = new ArrayList<>();
     private boolean syncingQuestionCount;
+    private boolean bindingConfig;
+    private boolean useTokenEnabled;
+    private boolean templateLoading;
     private int currentQuestionIndex;
     private int inputBg;
     private int stroke;
     private int primary;
     private int hint;
     private int card;
+    private int tokenSwitchAccent;
+    private int tokenSwitchStroke;
+    private int tokenSwitchOffTrack;
+    private int tokenSwitchOffThumb;
+    private final TutorialHighlightView[] tutorialOverlayHolder = new TutorialHighlightView[1];
 
     private static final class QuestionForm {
         TextView titleTextView;
@@ -72,23 +92,31 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
         subtestEditText = findViewById(R.id.offlineSubtestEditText);
         testDateEditText = findViewById(R.id.offlineTestDateEditText);
         testTimeEditText = findViewById(R.id.offlineTestTimeEditText);
+        useTokenSwitchTrack = findViewById(R.id.offlineUseTokenSwitchTrack);
+        useTokenSwitchThumb = findViewById(R.id.offlineUseTokenSwitchThumb);
+        sessionTokenEditText = findViewById(R.id.offlineSessionTokenEditText);
         durationEditText = findViewById(R.id.offlineDurationEditText);
         questionCountEditText = findViewById(R.id.offlineQuestionCountEditText);
         questionCountErrorTextView = findViewById(R.id.offlineQuestionCountErrorTextView);
         questionPositionTextView = findViewById(R.id.offlineQuestionPositionTextView);
         prevQuestionButton = findViewById(R.id.offlinePrevQuestionButton);
         nextQuestionButton = findViewById(R.id.offlineNextQuestionButton);
+        templateButton = findViewById(R.id.offlineTemplateButton);
         questionsContainer = findViewById(R.id.offlineQuestionsContainer);
 
         findViewById(R.id.offlineSettingsBackBtn).setOnClickListener(v -> finish());
+        findViewById(R.id.offlineTutorialBtn).setOnClickListener(v -> showOfflineTutorial());
+        templateButton.setOnClickListener(v -> loadTemplateList());
         prevQuestionButton.setOnClickListener(v -> switchQuestion(currentQuestionIndex - 1));
         nextQuestionButton.setOnClickListener(v -> switchQuestion(currentQuestionIndex + 1));
+        useTokenSwitchTrack.setOnClickListener(v -> toggleUseTokenSwitch());
 
         setupRootFocusClear();
         applyAdaptiveTheme();
         config = AppSettings.getOfflineSimulationConfigObject(this);
         bindConfigToFields();
         setupQuestionCountWatcher();
+        findViewById(R.id.offlineSettingsRoot).postDelayed(this::showOfflineTutorialIfNeeded, 420);
     }
 
     private void setupRootFocusClear() {
@@ -125,6 +153,7 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
         styleEditText(subtestEditText, 120);
         styleEditText(testDateEditText, 20);
         styleEditText(testTimeEditText, 20);
+        styleEditText(sessionTokenEditText, 160);
         styleEditText(durationEditText, 3);
         styleEditText(questionCountEditText, 3);
 
@@ -132,12 +161,48 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
         if (back instanceof ImageButton) {
             ((ImageButton) back).setColorFilter(accent);
         }
+        View tutorial = findViewById(R.id.offlineTutorialBtn);
+        if (tutorial instanceof ImageButton) {
+            ((ImageButton) tutorial).setColorFilter(accent);
+        }
         applyTextColors(root);
         if (questionCountErrorTextView != null) {
             questionCountErrorTextView.setTextColor(night ? Color.parseColor("#FFFF8A80") : Color.parseColor("#FFD32F2F"));
         }
         prevQuestionButton.setTextColor(primary);
         nextQuestionButton.setTextColor(primary);
+        templateButton.setTextColor(primary);
+        templateButton.setBackground(makeRoundRect(card, stroke, dp(12), dp(1)));
+        styleUseTokenSwitch(accent, stroke, night);
+        View tokenRow = findViewById(R.id.offlineTokenRow);
+        if (tokenRow != null) {
+            tokenRow.setBackground(makeRoundRect(inputBg, stroke, dp(12), dp(1)));
+        }
+        updateTokenInputState();
+    }
+
+    private void showOfflineTutorialIfNeeded() {
+        SharedPreferences prefs = getSharedPreferences(PREF_TUTORIAL, MODE_PRIVATE);
+        if (prefs.getBoolean(KEY_OFFLINE_TUTORIAL_SHOWN, false)) {
+            return;
+        }
+        if (!isFreshInstall()) {
+            prefs.edit().putBoolean(KEY_OFFLINE_TUTORIAL_SHOWN, true).apply();
+            return;
+        }
+        prefs.edit().putBoolean(KEY_OFFLINE_TUTORIAL_SHOWN, true).apply();
+        showOfflineTutorial();
+    }
+
+    private void showOfflineTutorial() {
+        View root = findViewById(R.id.offlineSettingsRoot);
+        if (root == null) return;
+        root.post(() -> showHighlightTutorial(
+                buildTutorialStep(templateButton, true, "Template", "Pilih mapel dari server lalu soal akan masuk otomatis", "Ketuk popup untuk lanjut"),
+                buildTutorialStep(findViewById(R.id.offlineTokenRow), true, "Token Sesi", "Aktifkan agar halaman konfirmasi meminta token sebelum mulai ujian", "Ketuk popup untuk lanjut"),
+                buildTutorialStep(durationEditText, true, "Durasi", "Isi durasi menit agar timer di halaman ujian lokal berjalan", "Ketuk popup untuk lanjut"),
+                buildTutorialStep(questionCountEditText, true, "Jumlah Soal", "Atur banyak soal yang ingin diedit dalam simulasi offline", "Ketuk popup untuk selesai")
+        ));
     }
 
     private void applyTextColors(View view) {
@@ -156,6 +221,7 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
     }
 
     private void bindConfigToFields() {
+        bindingConfig = true;
         config.normalizeForEditor();
         usernameEditText.setText(config.username);
         fullNameEditText.setText(config.fullName);
@@ -164,8 +230,13 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
         subtestEditText.setText(config.subtest);
         testDateEditText.setText(config.testDate);
         testTimeEditText.setText(config.testTime);
+        useTokenEnabled = config.useToken;
+        updateUseTokenSwitch(false);
+        sessionTokenEditText.setText(config.sessionToken);
+        updateTokenInputState();
         durationEditText.setText(String.valueOf(config.durationMinutes));
         setQuestionCountText(config.questions.size());
+        bindingConfig = false;
         currentQuestionIndex = 0;
         renderCurrentQuestion();
     }
@@ -244,7 +315,7 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
 
         QuestionForm form = new QuestionForm();
         form.titleTextView = title;
-        EditText questionEditText = createEditText(getString(R.string.offline_question_hint), 500, 3);
+        EditText questionEditText = createEditText(getString(R.string.offline_question_hint), 20000, 3);
         questionEditText.setText(question.text);
         LinearLayout.LayoutParams questionParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -256,7 +327,7 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
 
         for (int i = 0; i < 5; i++) {
             String label = String.valueOf((char) ('A' + i));
-            EditText optionEditText = createEditText(getString(R.string.offline_option_hint, label), 240, 1);
+            EditText optionEditText = createEditText(getString(R.string.offline_option_hint, label), 5000, 1);
             optionEditText.setText(question.options.get(i));
             LinearLayout.LayoutParams optionParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -380,6 +451,72 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
         renderCurrentQuestion();
     }
 
+    private void loadTemplateList() {
+        if (templateLoading) return;
+        clearCurrentFocus();
+        collectFieldsIntoConfig(false);
+        setTemplateLoading(true, getString(R.string.offline_template_loading));
+        OfflineTemplateProvider.fetchTemplates(new OfflineTemplateProvider.Callback() {
+            @Override
+            public void onSuccess(List<OfflineTemplateProvider.Template> templates) {
+                setTemplateLoading(false, null);
+                if (templates.isEmpty()) {
+                    Toast.makeText(OfflineSimulationActivity.this, R.string.offline_template_empty, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                showTemplateDialog(templates);
+            }
+
+            @Override
+            public void onFailure(String errorType) {
+                setTemplateLoading(false, null);
+                Toast.makeText(OfflineSimulationActivity.this, R.string.offline_template_failed, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void showTemplateDialog(List<OfflineTemplateProvider.Template> templates) {
+        String[] names = new String[templates.size()];
+        for (int i = 0; i < templates.size(); i++) {
+            names[i] = templates.get(i).subjectName;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.offline_template)
+                .setItems(names, (dialog, which) -> importTemplate(templates.get(which)))
+                .setNegativeButton(R.string.offline_cancel, null)
+                .show();
+    }
+
+    private void importTemplate(OfflineTemplateProvider.Template template) {
+        if (templateLoading) return;
+        collectFieldsIntoConfig(false);
+        setTemplateLoading(true, getString(R.string.offline_template_importing));
+        OfflineTemplateImporter.importTemplate(template, config, new OfflineTemplateImporter.Callback() {
+            @Override
+            public void onSuccess(OfflineTemplateImporter.ImportResult result) {
+                config = result.config;
+                currentQuestionIndex = 0;
+                bindConfigToFields();
+                AppSettings.saveOfflineSimulationConfig(OfflineSimulationActivity.this, config);
+                setTemplateLoading(false, null);
+                Toast.makeText(OfflineSimulationActivity.this, R.string.offline_template_import_success, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onFailure(String errorType) {
+                setTemplateLoading(false, null);
+                Toast.makeText(OfflineSimulationActivity.this, R.string.offline_template_import_failed, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void setTemplateLoading(boolean loading, String text) {
+        templateLoading = loading;
+        if (templateButton == null) return;
+        templateButton.setEnabled(!loading);
+        templateButton.setText(loading && text != null ? text : getString(R.string.offline_template));
+    }
+
     private boolean collectFieldsIntoConfig() {
         return collectFieldsIntoConfig(true);
     }
@@ -397,6 +534,8 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
         config.testDate = testDateEditText.getText().toString();
         config.testTime = testTimeEditText.getText().toString();
         config.status = "AKTIF";
+        config.useToken = useTokenEnabled;
+        config.sessionToken = sessionTokenEditText.getText().toString();
         config.durationMinutes = parseInt(durationEditText.getText().toString(), 0);
 
         if (!questionForms.isEmpty() && currentQuestionIndex >= 0 && currentQuestionIndex < config.questions.size()) {
@@ -440,6 +579,105 @@ public final class OfflineSimulationActivity extends AppCompatActivity {
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (imm != null) {
             imm.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+        }
+    }
+
+    private void updateTokenInputState() {
+        if (sessionTokenEditText == null) return;
+        boolean enabled = useTokenEnabled;
+        sessionTokenEditText.setEnabled(enabled);
+        sessionTokenEditText.setAlpha(enabled ? 1f : 0.55f);
+    }
+
+    private void toggleUseTokenSwitch() {
+        useTokenEnabled = !useTokenEnabled;
+        updateUseTokenSwitch(true);
+        if (!bindingConfig) {
+            saveSettings();
+        }
+    }
+
+    private void styleUseTokenSwitch(int accent, int strokeColor, boolean night) {
+        tokenSwitchAccent = accent;
+        tokenSwitchStroke = strokeColor;
+        tokenSwitchOffTrack = night ? Color.parseColor("#FF3A3842") : Color.parseColor("#FFE3E0E8");
+        tokenSwitchOffThumb = night ? Color.parseColor("#FFE5E2E1") : Color.WHITE;
+        updateUseTokenSwitch(false);
+    }
+
+    private void updateUseTokenSwitch(boolean animate) {
+        if (useTokenSwitchTrack == null || useTokenSwitchThumb == null) return;
+        int trackFill = useTokenEnabled ? tokenSwitchAccent : tokenSwitchOffTrack;
+        int thumbFill = useTokenEnabled ? Color.WHITE : tokenSwitchOffThumb;
+        useTokenSwitchTrack.setBackground(makeRoundRect(trackFill, tokenSwitchStroke, dp(17), dp(1)));
+        useTokenSwitchThumb.setBackground(makeRoundRect(thumbFill, Color.TRANSPARENT, dp(14), 0));
+
+        float target = useTokenEnabled ? dp(24) : 0;
+        if (animate) {
+            useTokenSwitchThumb.animate().translationX(target).setDuration(160).start();
+        } else {
+            useTokenSwitchThumb.setTranslationX(target);
+        }
+        updateTokenInputState();
+    }
+
+    private TutorialHighlightView.Step buildTutorialStep(View target, boolean bar, String title, String body, String hint) {
+        ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        if (target == null || target.getWidth() == 0 || target.getHeight() == 0) {
+            target = findViewById(R.id.offlineSettingsTitleText);
+        }
+        int[] decorLocation = new int[2];
+        int[] targetLocation = new int[2];
+        decor.getLocationOnScreen(decorLocation);
+        target.getLocationOnScreen(targetLocation);
+        float centerX = targetLocation[0] - decorLocation[0] + (target.getWidth() / 2f);
+        float centerY = targetLocation[1] - decorLocation[1] + (target.getHeight() / 2f);
+        if (bar) {
+            return new TutorialHighlightView.Step(
+                    centerX,
+                    centerY,
+                    Math.max(dp(42), target.getWidth() + dp(18)),
+                    Math.max(dp(38), target.getHeight() + dp(18)),
+                    title,
+                    body,
+                    hint
+            );
+        }
+        return new TutorialHighlightView.Step(
+                centerX,
+                centerY,
+                Math.max(target.getWidth(), target.getHeight()) * 0.82f,
+                title,
+                body,
+                hint
+        );
+    }
+
+    private void showHighlightTutorial(TutorialHighlightView.Step... steps) {
+        ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        if (tutorialOverlayHolder[0] != null && tutorialOverlayHolder[0].getParent() instanceof ViewGroup) {
+            ((ViewGroup) tutorialOverlayHolder[0].getParent()).removeView(tutorialOverlayHolder[0]);
+        }
+        TutorialHighlightView overlay = new TutorialHighlightView(this, () -> {
+            if (tutorialOverlayHolder[0] != null && tutorialOverlayHolder[0].getParent() instanceof ViewGroup) {
+                ((ViewGroup) tutorialOverlayHolder[0].getParent()).removeView(tutorialOverlayHolder[0]);
+            }
+            tutorialOverlayHolder[0] = null;
+        }, steps);
+        tutorialOverlayHolder[0] = overlay;
+        decor.addView(overlay, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        overlay.start();
+    }
+
+    private boolean isFreshInstall() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return Math.abs(info.lastUpdateTime - info.firstInstallTime) < 2000L;
+        } catch (Exception e) {
+            return true;
         }
     }
 
